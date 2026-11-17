@@ -10,6 +10,7 @@ Zoom's v1.20 (L6_STOCK=1.20):
   verify_stereo_aux_hooks_everyday  stereo AUX and switch groups on the release link
   verify_long_uptime           timers and counters 24.9 and 49.7 days after power-on, and at their wraps
   verify_aux_limiter           the two AUX limiter blocks of the copied DSP code, stock and patched
+  verify_usb_reorder_release        optional USB order, boot, audio buffers and separate CLI outputs
   verify_patcher               the browser patcher's JavaScript under Node (skipped without Node)
 With Reference/L6_v1.10_E/L6.BIN present, in a clone with the release tags,
 it also runs verify_master_everyday against v1.10: the images of experiments
@@ -32,7 +33,7 @@ FIXTURES=(['tools/firmware/build_overdub_prototype.py'],['tools/firmware/build_e
           ['tools/firmware/build_extra_capture.py','--layout','placement'],
           ['tools/firmware/build_extra_capture.py','--layout','placement','--startup-fixture'])
 SUITES=('verify_master_everyday.py','verify_master_ref_everyday.py','verify_stereo_aux_hooks_everyday.py',
-        'verify_long_uptime.py','verify_aux_limiter.py','verify_patcher.py')
+        'verify_long_uptime.py','verify_aux_limiter.py','verify_usb_reorder_release.py','verify_patcher.py')
 
 def run(args,cwd=ROOT,stock=None):
     env=dict(ENV,L6_STOCK=stock) if stock else {k:v for k,v in ENV.items() if k!='L6_STOCK'}
