@@ -5,7 +5,7 @@ Entirely offline. Files are bytearrays; no SD, USB, MIDI, or flash access.
 Real stock filesystem wrappers and catalogue code execute; driver I/O, RTOS,
 audio selection, grouped persistence, qualification and exclusion are models.
 """
-from stock_target import S,MAIN_END
+from stock_target import S,MAIN_END,after_startup
 import copy
 import hashlib
 import json
@@ -33,6 +33,7 @@ class Emulator(Machine):
         self.uc.mem_map(0x21000000,0x40000)
         self.uc.mem_map(0x10000000,0x10000)
         self.uc.mem_write(S(0x80001000),IMAGE[0x200:MAIN_END])
+        after_startup(self.uc)
         self.hooks={};self.installed=set();self.reached_return=False
         with ELF.open('rb') as f:
             elf=ELFFile(f)

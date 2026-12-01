@@ -6,7 +6,7 @@ event delivery, filesystem lookups and audio validation are intercepted. This
 verifies parser/encoding behavior, not hardware operation or recovery.
 Requires capstone==5.0.9 and unicorn==2.1.4 in the analysis environment.
 """
-from stock_target import S,SOURCE,STOCK_SHA,MAIN_END
+from stock_target import S,SOURCE,STOCK_SHA,MAIN_END,after_startup
 import hashlib
 import json
 import struct
@@ -49,6 +49,7 @@ class Machine:
         self.uc.mem_map(0x80000000, 0x1000000)
         self.uc.mem_map(S(0x20000000), 0x40000)
         self.uc.mem_write(S(0x80001000), IMAGE[0x200:MAIN_END])
+        after_startup(self.uc)
         self.calls = []
         self.hooks = {}
         self.reached_return = False
