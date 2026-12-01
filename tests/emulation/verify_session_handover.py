@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prepared-file handover at strict audio boundary; synthetic DSP and file API."""
+from stock_target import S
 import hashlib,json,struct
 from types import MethodType
 from verify_control_drain import DrainRig
@@ -120,7 +121,7 @@ def main():
     r=HandoverRig();r.audio_call();r.record();assert r.stage()==0;r.audio_call();assert r.activate()==0
     # A plain old stock callback lacks an owned envelope. Preserve stock work,
     # but invalidate the optional new file rather than silently missing STOP.
-    r.wire.append(struct.pack('<8I',0x8004ba41,0,0,0,0,0,0,0));r.dispatch_all()
+    r.wire.append(struct.pack('<8I',S(0x8004ba41),0,0,0,0,0,0,0));r.dispatch_all()
     assert word(r.m,BR+16)==27;r.assert_failed()
     passed('late_unowned_stock_stop_cancels_optional_new_file_while_original_callback_executes')
 
@@ -133,15 +134,15 @@ def main():
             peer.m.uc.mem_write(STATE,r.raw(STATE,0x20000))
             peer.disk={k:bytearray(v) for k,v in r.disk.items()};peer.opened={};peer.next_handle=r.next_handle
             peer.session=r.session;peer.sequence=r.sequence;peer.cursor=r.cursor
-            put32(peer.m,0x20015e2c,r.cursor)
+            put32(peer.m,S(0x20015e2c),r.cursor)
             assert peer.stage()==0;peer.audio_call();assert peer.activate()==0
             r.m.uc.mem_write(0x10010000,peer.raw(0x10010000,0x10000))
             r.m.uc.mem_write(STATE,peer.raw(STATE,0x20000));r.m.uc.mem_write(SLOTS,peer.raw(SLOTS,0x20000))
-            put32(r.m,0x20015e2c,peer.cursor)
+            put32(r.m,S(0x20015e2c),peer.cursor)
             r.disk=peer.disk;r.opened=peer.opened;r.next_handle=peer.next_handle
             r.session=peer.session;r.sequence=peer.sequence;r.cursor=peer.cursor;switched.append(True)
         return 0
-    r.m.hooks[0x8000ac70]=delayed_control;r.m.invoke(0x80034f40,[0xffffffff])
+    r.m.hooks[S(0x8000ac70)]=delayed_control;r.m.invoke(S(0x80034f40),[0xffffffff])
     assert switched==[True] and word(r.m,BR+16)==27
     r.dispatch_all();r.assert_failed()
     passed('stock_request_started_while_closed_cannot_borrow_new_session_when_it_resumes_after_activation')

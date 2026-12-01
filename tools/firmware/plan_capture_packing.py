@@ -5,18 +5,21 @@ Original RAM-code source becomes two packed streams. Existing stock scatter
 helpers expand both; two extra records fit in the table's zero padding. This
 still requires reference/ownership, startup and hardware verification.
 """
+from stock_target import S,TARGET
 import hashlib,json,struct
 from elftools.elf.elffile import ELFFile
 from build_deployment_probe import SOURCE,STOCK_SHA,validate
 from capture_jump_patches import ROOT,ELF,BIAS,SCATTER,plan as jump_plan
 from scatter_codec import compress,expand
 
-TABLE_END_LITERAL=0x80001990
-TABLE_END=0x800a695c
-TABLE_LIMIT=0x800a6980
-TABLE_TAIL=0x800a691c
-DECOMPRESS=0x80001994
-ZERO=0x800794a8
+# The scatter table and its helpers (stock_target.py; v1.10: 0x80001990, 0x800a695c,
+# 0x800a6980, 0x800a691c, 0x80001994, 0x800794a8).
+TABLE_END_LITERAL=TARGET['table_end_literal']
+TABLE_END=TARGET['table_end']
+TABLE_LIMIT=TARGET['table_limit']
+TABLE_TAIL=TARGET['table_tail']
+DECOMPRESS=TARGET['decompress']
+ZERO=TARGET['zero']
 
 def align4(n):return (n+3)&~3
 

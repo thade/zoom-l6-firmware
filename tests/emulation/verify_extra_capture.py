@@ -4,6 +4,7 @@
 Runs compiled new buffer code plus original DSP/recording/WAV functions.
 Filesystem, scheduling, capture hook location and lifecycle fencing are modeled.
 """
+from stock_target import S
 import hashlib,json,struct
 from elftools.elf.elffile import ELFFile
 from unicorn.arm_const import UC_ARM_REG_R11
@@ -33,7 +34,7 @@ class ExtraRig(WriterRig):
         self.channels_by_handle[8]=2
         self.files={h:bytearray() for h in range(1,9)};self.cursor={h:0 for h in range(1,9)}
         self.failure_by_handle={};self.payload_writes=[]
-        m.hooks[0x800374f0]=lambda a:self.handles[a[0]]
+        m.hooks[S(0x800374f0)]=lambda a:self.handles[a[0]]
         mask=0
         for index,channels in STREAMS:
             if channels==2:mask|=1<<index
@@ -54,13 +55,13 @@ class ExtraRig(WriterRig):
         finally:self.fail_write=old
     def headers(self):
         for handle,channels in self.channels_by_handle.items():
-            self.m.invoke(0x8000fb68,[0,48000,channels,32])
+            self.m.invoke(S(0x8000fb68),[0,48000,channels,32])
             put32(self.m,0x21031000,512)
             self.m.uc.mem_write(self.m.stack,struct.pack('<3I',0,0x21031000,512))
-            assert self.m.invoke(0x8000fc68,[handle,0,0,0x801f8ee0])==0
+            assert self.m.invoke(S(0x8000fc68),[handle,0,0,S(0x801f8ee0)])==0
             assert len(self.files[handle])==512
     def finish_file(self,handle):
-        assert self.m.invoke(0x8000ea08,[handle,len(self.files[handle])-512,0])==0
+        assert self.m.invoke(S(0x8000ea08),[handle,len(self.files[handle])-512,0])==0
         f=self.files[handle];assert f[:4]==b'RIFF' and f[8:12]==b'WAVE'
         assert struct.unpack_from('<I',f,4)[0]==len(f)-8
         offset=12;chunks={}
@@ -91,11 +92,11 @@ def main():
     r=ExtraRig();m=r.m
     before=r.raw(C,0x4000)
     m.uc.mem_write(m.stack,bytes(8))
-    m.invoke(0x80037ca0,[12,0xabcdef,1,32])
+    m.invoke(S(0x80037ca0),[12,0xabcdef,1,32])
     assert r.raw(C,0x4000)==before
     # Existing test fixture stubs the handle getter; remove it for this test.
-    del m.hooks[0x800374f0]
-    assert m.invoke(0x800374f0,[12])==0
+    del m.hooks[S(0x800374f0)]
+    assert m.invoke(S(0x800374f0),[12])==0
     m.uc.mem_write(0x21030000,b'\xa5'*512)
     assert r.read_stream(12)==bytes(512)
     passed('stock_stream_12_registration_and_handle_lookup_reject_index_and_reader_returns_silence')
@@ -119,8 +120,8 @@ def main():
         # Input staging is supplied by this fixture; actual producer copies all
         # 12 staged channels, including the original master, into stock rings.
         for c in range(10):r.floats(B+0xc10+c*256,[v*2**31 for v in inputs[c]])
-        r.window(0x20227622,0x20227626);put32(m,B+0x53e4,(block%2)*64)
-        m.uc.reg_write(UC_ARM_REG_R11,B);r.window(0x20229b82,0x2022a77a)
+        r.window(S(0x20227622),S(0x20227626));put32(m,B+0x53e4,(block%2)*64)
+        m.uc.reg_write(UC_ARM_REG_R11,B);r.window(S(0x20229b82),S(0x2022a77a))
         for index,channels in STREAMS:
             values=([v*.5 for v in left],[v*.5 for v in right]) if index==10 else inputs[index:index+channels]
             expected[r.handles[index]].extend(v for pair in zip(*values) for v in pair)

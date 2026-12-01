@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Installed transport entry lifetime and unlink, offline only."""
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_MEM_READ,UC_PROT_NONE
 from verify_control_drain import DrainRig
@@ -52,7 +53,7 @@ def main():
         r=DrainRig();peer=DrainRig();finished(r);seen=[];address=r.syms['ct_active']
         arg=0x21034000
         if entry=='callback':r.m.uc.mem_write(arg,r.sent[0][4:])
-        if entry=='send':r.m.uc.mem_write(arg,struct.pack('<8I',0x8004b891,0,0,0,0,0,0,0))
+        if entry=='send':r.m.uc.mem_write(arg,struct.pack('<8I',S(0x8004b891),0,0,0,0,0,0,0))
         def pause(uc,access,addr,size,value,user):
             if seen:return
             seen.append(True);assert word(r.m,gate(r))==1
@@ -76,8 +77,8 @@ def main():
             seen.append(True);assert word(r.m,gate(r))==1;peer_shutdown(r,peer)
         return 0
     from verify_record_scheduler import request_setup
-    request_setup(r.m,0,1);r.m.hooks[0x8000ac70]=inside_stock
-    r.m.invoke(0x80034f40,[0xffffffff])
+    request_setup(r.m,0,1);r.m.hooks[S(0x8000ac70)]=inside_stock
+    r.m.invoke(S(0x80034f40),[0xffffffff])
     assert seen==[True] and word(r.m,gate(r))==0x80000000 and shutdown(r)==0
     passed('ordinary_wrapper_stack_cookie_after_admission_close_is_owned_until_return')
 

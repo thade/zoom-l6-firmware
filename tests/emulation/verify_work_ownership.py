@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline compiled ticket ledger + original stream worker. No device access."""
+from stock_target import S
 import hashlib
 import itertools
 import json
@@ -78,7 +79,7 @@ class Rig:
 
     def worker(self,envelopes,transport=False):
         m=self.m;pending=list(envelopes);counts=[];executed=[]
-        for fn in (0x8001aaa0,0x8001aab8):m.hooks[fn]=lambda a:0
+        for fn in (S(0x8001aaa0),S(0x8001aab8)):m.hooks[fn]=lambda a:0
         def receive(a):
             counts.append(self.word())
             if not pending:return stop(m)
@@ -90,18 +91,18 @@ class Rig:
                 m.uc.mem_write(a[1],struct.pack('<4I',*args))
             return 0
         def redirect(uc,address,size,unused):
-            uc.reg_write(UC_ARM_REG_LR,0x80036c81)
+            uc.reg_write(UC_ARM_REG_LR,S(0x80036c81))
             uc.reg_write(UC_ARM_REG_PC,m.symbols['od_emulator_owned_stream'])
         def observe(uc,address,size,unused):executed.append(self.word())
-        m.hooks[0x800483a8]=receive
+        m.hooks[S(0x800483a8)]=receive
         if transport:
             def receive_redirect(uc,address,size,unused):
-                uc.reg_write(UC_ARM_REG_LR,0x80036c75)
+                uc.reg_write(UC_ARM_REG_LR,S(0x80036c75))
                 uc.reg_write(UC_ARM_REG_PC,m.symbols['od_emulator_owned_receive'])
-            m.uc.hook_add(UC_HOOK_CODE,receive_redirect,begin=0x80036c70,end=0x80036c70)
-        m.uc.hook_add(UC_HOOK_CODE,redirect,begin=0x80036c7c,end=0x80036c7c)
-        m.uc.hook_add(UC_HOOK_CODE,observe,begin=0x800369a8,end=0x800369a8)
-        m.invoke(0x80036c60,[]);self.invariant()
+            m.uc.hook_add(UC_HOOK_CODE,receive_redirect,begin=S(0x80036c70),end=S(0x80036c70))
+        m.uc.hook_add(UC_HOOK_CODE,redirect,begin=S(0x80036c7c),end=S(0x80036c7c))
+        m.uc.hook_add(UC_HOOK_CODE,observe,begin=S(0x800369a8),end=S(0x800369a8))
+        m.invoke(S(0x80036c60),[]);self.invariant()
         return counts,executed
 
 
@@ -256,29 +257,29 @@ def main():
 
     # Execute original initialization with task/queue allocation intercepted.
     m=Emulator();allocations={};next_handle=0x21008000
-    m.hooks[0x80076c60]=lambda a:1
-    m.hooks[0x80076318]=lambda a:0x2100f000
+    m.hooks[S(0x80076c60)]=lambda a:1
+    m.hooks[S(0x80076318)]=lambda a:0x2100f000
     def create_queue(a):
         nonlocal next_handle
         h=next_handle;next_handle+=0x100;allocations[h]=a[:3];return h
-    m.hooks[0x80076348]=create_queue
-    assert m.invoke(0x80048248,[])==0
-    handle=struct.unpack('<I',m.uc.mem_read(0x801f8f34,4))[0]
+    m.hooks[S(0x80076348)]=create_queue
+    assert m.invoke(S(0x80048248),[])==0
+    handle=struct.unpack('<I',m.uc.mem_read(S(0x801f8f34),4))[0]
     assert allocations[handle]==[8,16,0]
     passed('original_stream_queue_allocation_is_eight_16_byte_messages')
 
     # Original low-level semaphore success is 1. Wrapper queue success is 0.
     m=Emulator();semaphore=0x21008000
     put32(m,semaphore,0x21009000);put32(m,semaphore+0x38,1)
-    for fn in (0x80073ec8,0x80073f18):m.hooks[fn]=lambda a:0
-    m.hooks[0x800770f8]=lambda a:1
-    assert m.invoke(0x80076950,[semaphore,0])==1
+    for fn in (S(0x80073ec8),S(0x80073f18)):m.hooks[fn]=lambda a:0
+    m.hooks[S(0x800770f8)]=lambda a:1
+    assert m.invoke(S(0x80076950),[semaphore,0])==1
     assert struct.unpack('<I',m.uc.mem_read(semaphore+0x38,4))[0]==0
-    assert m.invoke(0x80076950,[semaphore,0])==0
+    assert m.invoke(S(0x80076950),[semaphore,0])==0
     for result,expected in ((1,0),(0,0xffffffff)):
-        m=Emulator();m.hooks[0x800763d8]=lambda a,result=result:result
-        assert m.invoke(0x800483f8,[semaphore,REQUEST])==expected
-        assert struct.unpack('<I',m.uc.mem_read(0x806b2f20,4))[0]==result
+        m=Emulator();m.hooks[S(0x800763d8)]=lambda a,result=result:result
+        assert m.invoke(S(0x800483f8),[semaphore,REQUEST])==expected
+        assert struct.unpack('<I',m.uc.mem_read(S(0x806b2f20),4))[0]==result
     passed('original_semaphore_and_queue_wrapper_have_different_success_conventions')
 
     report=dict(passed_groups=len(results),results=results,

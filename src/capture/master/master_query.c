@@ -42,7 +42,7 @@ static uint32_t extra(uint32_t i) {
  * <data, 7 bytes per 8: a byte of top bits, then the 7 low parts> F7.
  * Status 0 read, 1 bad request, 2 refused (the recorder records, plays or is
  * busy), 3 the read failed. */
-#define FLASH_READ ((int32_t (*)(uint32_t,void*,uint32_t))0x8001aee9u)
+#define FLASH_READ ((int32_t (*)(uint32_t,void*,uint32_t))AT(0x8001aee9u,0x8001b299u))
 #define FLASH_CHUNK 256u
 static void cache_lines(const void *p,uint32_t n) {   /* clean and invalidate */
     uint32_t a=(uint32_t)p&~31u,end=((uint32_t)p+n+31u)&~31u;
@@ -55,7 +55,7 @@ static uint32_t flash_query(const uint8_t *p) {
     static uint8_t reply[14+(FLASH_CHUNK+6u)/7u*8u+1u];
     uint32_t off=p[7]|p[8]<<7|p[9]<<14|(uint32_t)p[10]<<21,n=p[11]|p[12]<<7,status=0,len=14;
     if(!n || n>FLASH_CHUNK || off+n>0x400000u)status=1;
-    else if(REC_STATE==1 || REC_STATE==2 || W(0x80578ec0u)){status=2;mq_flash_refused++;}
+    else if(REC_STATE==1 || REC_STATE==2 || W(AT(0x80578ec0u,0x80465ec0u))){status=2;mq_flash_refused++;}
     else {
         cache_lines(data,FLASH_CHUNK);
         status=FLASH_READ(off,data,n)?3:0;
@@ -70,7 +70,7 @@ static uint32_t flash_query(const uint8_t *p) {
         *group=top;
     }
     reply[len++]=0xf7;
-    ((void (*)(const uint8_t*,uint32_t,uint32_t))0x80031649u)(reply,len,2);
+    ((void (*)(const uint8_t*,uint32_t,uint32_t))AT(0x80031649u,0x80031b71u))(reply,len,2);
     return 1;
 }
 #elif defined(STACK_DIAG)
@@ -88,7 +88,7 @@ extern MasterRef *mr_state;
 #define TCB_STACK(t) W((t)+0x30u)    /* lowest address of the task's stack */
 #define TCB_TOP(t) W((t)+0x64u)      /* its initial top */
 #define STOCK_FILL 0xa5a5a5a5u
-static const uint32_t SLOTS[3]={0x80446dc0u,0x80446da4u,0x80446db0u};   /* RecPlayCtl, Main, MidiSettingRcvMsg handles */
+static const uint32_t SLOTS[3]={AT(0x80446dc0u,0x80333dc0u),AT(0x80446da4u,0x80333da4u),AT(0x80446db0u,0x80333db0u)};   /* RecPlayCtl, Main, MidiSettingRcvMsg handles */
 static uint32_t task_of(uint32_t i) {
     if(i<3u)return W(SLOTS[i]);
     const MasterRef *g=LD(&mr_state);return g?g->task:0;
@@ -111,7 +111,7 @@ static uint32_t extra(uint32_t i) {
 #else
 #define SCHEMA 5u
 #define AUX_WORDS 20u
-#define AUX_GAINS ((volatile const uint32_t *)(0x20010a48u+0x5e84u))   /* AUX1 then AUX2 rows, raw floats */
+#define AUX_GAINS ((volatile const uint32_t *)(AT(0x20010a48u,0x20010a48u)+0x5e84u))   /* AUX1 then AUX2 rows, raw floats */
 #endif
 #define PAD_WORDS 4u     /* per pad: 16 characters, four 7-bit characters per word */
 #define PATH_WORDS (MR_PADS*PAD_WORDS)
@@ -137,7 +137,7 @@ KEEP uint32_t mr_query(const uint8_t *packet) {
     const uint8_t *p=packet+4;
 #ifdef FLASH_DIAG
     if(*(const uint32_t*)packet==14 && p[0]==0xf0 && p[1]==0x52 && !p[2] && !p[3] && p[4]==0x6f && p[5]==8 &&
-       p[13]==0xf7 && *(volatile const uint8_t*)0x80629b60u==2) {
+       p[13]==0xf7 && *(volatile const uint8_t*)AT(0x80629b60u,0x80516b60u)==2) {
         for(uint32_t i=6;i<13;i++)if(p[i]>127)return 0;
         uint32_t ipsr;__asm__ volatile("mrs %0,ipsr":"=r"(ipsr));if(ipsr)return 0;
         return flash_query(p);
@@ -145,7 +145,7 @@ KEEP uint32_t mr_query(const uint8_t *packet) {
 #endif
     if(*(const uint32_t*)packet!=8 || p[0]!=0xf0 || p[1]!=0x52 || p[2] || p[3] ||
        p[4]!=0x6f || p[5]!=7 || p[6]>127 || p[7]!=0xf7 ||
-       *(volatile const uint8_t*)0x80629b60u!=2)return 0;
+       *(volatile const uint8_t*)AT(0x80629b60u,0x80516b60u)!=2)return 0;
     uint32_t ipsr;__asm__ volatile("mrs %0,ipsr":"=r"(ipsr));if(ipsr)return 0;
     SD_NOTE(SD_QUERY);
     const MasterRef *g=LD(&mr_state);
@@ -163,10 +163,10 @@ KEEP uint32_t mr_query(const uint8_t *packet) {
         F(LD(&g->revoked)),F(g->revoke_packet),F(LD(&g->file_open)),F(g->polls),
         F(g->checked),F(g->refused),F(g->last_status),F(g->master_bytes),
         F(LD(&g->handoff_state)),F(g->handoff_result),F(g->handoff_serial),F(g->handoff_posts),
-        stack_used(),W(0x801f9020u),W(0x801f9024u),W(0x801f9050u),W(0xe000ed14u),
+        stack_used(),W(AT(0x801f9020u,0x800e6030u)),W(AT(0x801f9024u,0x800e6034u)),W(AT(0x801f9050u,0x800e6060u)),W(0xe000ed14u),
         /* Published bounds, read back from the scatter records that placed them. */
-        W(0x800a6930u),W(0x800a6930u)+W(0x800a6934u),W(0x800a6940u),W(0x800a6940u)+W(0x800a6944u),
-        W(0x80578ec0u),F(g->chain_mask),
+        W(AT(0x800a6930u,0x800a8014u)),W(AT(0x800a6930u,0x800a8014u))+W(AT(0x800a6934u,0x800a8018u)),W(AT(0x800a6940u,0x800a8024u)),W(AT(0x800a6940u,0x800a8024u))+W(AT(0x800a6944u,0x800a8028u)),
+        W(AT(0x80578ec0u,0x80465ec0u)),F(g->chain_mask),
         F(g->history_written),F(g->history_failed),F(g->history_status),F(g->history_entries),F(g->stop_played_count),
         AUX_MODE[0]|AUX_MODE[1]<<8,&sa_toggles?sa_toggles:0xffffffffu,&sa_refused?sa_refused:0xffffffffu};
 #undef F
@@ -200,6 +200,6 @@ KEEP uint32_t mr_query(const uint8_t *packet) {
     }
     reply[0]=0xf0;reply[1]=0x52;reply[2]=reply[3]=0;reply[4]=0x6e;reply[5]=7;reply[6]=p[6];
     reply[sizeof(reply)-1]=0xf7;
-    ((void (*)(const uint8_t*,uint32_t,uint32_t))0x80031649u)(reply,sizeof(reply),2);
+    ((void (*)(const uint8_t*,uint32_t,uint32_t))AT(0x80031649u,0x80031b71u))(reply,sizeof(reply),2);
     return 1;
 }

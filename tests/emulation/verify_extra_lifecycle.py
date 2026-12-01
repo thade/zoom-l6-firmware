@@ -3,6 +3,7 @@
 
 Ordinary file handles and RAM are sentinel-protected. No filesystem/card access.
 """
+from stock_target import S
 import hashlib,json,struct
 from verify_extra_capture import ExtraRig,STATE,ELF
 from verify_uncompressed_tap import packed,B,MIX
@@ -20,11 +21,11 @@ class LifeRig(ExtraRig):
         self.calls=[];self.counts={};self.inject=None;self.corruption=None
         for h in range(1,8):self.files[h]=bytearray(('ordinary_take_file_%d'%h).encode()*31)
         self.ordinary={h:bytes(self.files[h]) for h in range(1,8)}
-        self.original_ram=self.raw(0x8077ca30,0x4000)
-        self.original_header_state=self.raw(0x801f8edc,128)
-        m.hooks.update({0x8005ffe8:self.open_file,0x800622b0:self.write_file,
-            0x80060620:self.read_file,0x8005c1f8:self.close_file,
-            0x8005f168:self.seek_file,0x8005ef40:self.info_file})
+        self.original_ram=self.raw(S(0x8077ca30),0x4000)
+        self.original_header_state=self.raw(S(0x801f8edc),128)
+        m.hooks.update({S(0x8005ffe8):self.open_file,S(0x800622b0):self.write_file,
+            S(0x80060620):self.read_file,S(0x8005c1f8):self.close_file,
+            S(0x8005f168):self.seek_file,S(0x8005ef40):self.info_file})
     def hit(self,op):
         self.counts[op]=self.counts.get(op,0)+1;self.calls.append(op)
         if self.inject and self.inject[:2]==(op,self.counts[op]):return self.inject[2]
@@ -35,8 +36,8 @@ class LifeRig(ExtraRig):
     def path(self):return getstr(self.m,LIFE+self.life_layout[1])
     def assert_ordinary(self):
         assert {h:bytes(self.files[h]) for h in range(1,8)}==self.ordinary
-        assert self.raw(0x8077ca30,0x4000)==self.original_ram
-        assert self.raw(0x801f8edc,128)==self.original_header_state
+        assert self.raw(S(0x8077ca30),0x4000)==self.original_ram
+        assert self.raw(S(0x801f8edc),128)==self.original_header_state
     def open_file(self,a):
         out,p,flags,attrs=a[:4];path=getstr(self.m,p)
         assert path.startswith('A:\\SOUND_PAD\\PAD') and path.endswith(('.WAV','.TMP'))
@@ -208,7 +209,7 @@ def main():
         write,read,fault,active,handle,byte_count=struct.unpack('<6I',r.raw(STATE,24))
         assert a[1]==scratch and 0<a[2]<=scratch_size and write==read and not fault and not active and not handle
         reads.append(a[2]);return original_read(a)
-    r.m.hooks[0x80060620]=read_staging
+    r.m.hooks[S(0x80060620)]=read_staging
     while True:
         status=r.life('life_step')
         if status!=10:break
@@ -222,7 +223,7 @@ def main():
     r=LifeRig();r.life('life_prepare',0,1);r.life('life_start_quiesced')
     r.feed(3);assert r.finish()==0
     m=r.m;out=0x21033000
-    assert m.invoke(0x8005ffe8,[out,LIFE+r.life_layout[1],0,0x100])==0
+    assert m.invoke(S(0x8005ffe8),[out,LIFE+r.life_layout[1],0,0x100])==0
     handle=struct.unpack('<I',r.raw(out,4))[0]
     def parser_seek(a):
         h,offset,mode=a[:3];path,pos,flags=r.opened[h]
@@ -230,12 +231,12 @@ def main():
         assert mode in (0,1,2)
         r.opened[h][1]=(pos if mode==0 else len(r.disk[path]) if mode==1 else 0)+offset
         return 0
-    m.hooks[0x8005f168]=parser_seek
+    m.hooks[S(0x8005f168)]=parser_seek
     put32(m,m.stack,0x21034000)
-    assert m.invoke(0x8000f0b0,[handle,0,0x21033100,0])==0
+    assert m.invoke(S(0x8000f0b0),[handle,0,0x21033100,0])==0
     assert r.raw(0x21033100,24)==bytes(r.disk[r.path()][12:36])
     assert struct.unpack('<Q',r.raw(0x21034000,8))[0]==192
-    assert m.invoke(0x8005c1f8,[handle])==0
+    assert m.invoke(S(0x8005c1f8),[handle])==0
     passed('original_WAV_parser_accepts_private_header_and_recovers_stereo_float_format_and_frame_count')
     report=dict(passed_groups=len(results),results=results,
         firmware_sha256=hashlib.sha256(IMAGE).hexdigest(),prototype_sha256=hashlib.sha256(ELF.read_bytes()).hexdigest(),

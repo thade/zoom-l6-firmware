@@ -4,6 +4,7 @@
 No firmware patch, USB, MIDI or SD access. Stock queues/RTOS are models.
 Activity counts are supplied by this harness, not discovered device hooks.
 """
+from stock_target import S
 import hashlib
 import itertools
 import json
@@ -145,19 +146,19 @@ def main():
 
     # Original producer code: queue send intercepted, not patched/gated.
     r=StockRig();m=r.m;messages=[]
-    m.hooks[0x800483f8]=lambda a: messages.append(bytes(m.uc.mem_read(a[1],32))) or 0
-    put32(m,0x80578ec0,1)
-    m.invoke(0x8004b6d8,[])
-    assert struct.unpack_from('<I',messages[0])[0]==0x8004b9a1
+    m.hooks[S(0x800483f8)]=lambda a: messages.append(bytes(m.uc.mem_read(a[1],32))) or 0
+    put32(m,S(0x80578ec0),1)
+    m.invoke(S(0x8004b6d8),[])
+    assert struct.unpack_from('<I',messages[0])[0]==S(0x8004b9a1)
     passed('stock_record_start_producer_still_queues_while_worker_busy')
 
     messages.clear();putstr(m,TEMP,'A:\\SOUND_PAD\\PAD1\\FIRST.WAV')
     m.uc.mem_write(STACK,struct.pack('<II',1,1))
-    m.invoke(0x80008c68,[0,TEMP,0,0])
+    m.invoke(S(0x80008c68),[0,TEMP,0,0])
     assert len(messages)==1
     fields=struct.unpack('<8I',messages[0])
-    assert fields[:5]==(0x80049d61,0,TEMP,0,0),fields
-    assert word(m,0x807348cc)==1
+    assert fields[:5]==(S(0x80049d61),0,TEMP,0,0),fields
+    assert word(m,S(0x807348cc))==1
     putstr(m,TEMP,'A:\\SOUND_PAD\\PAD1\\SECOND.WAV')
     assert getstr(m,fields[2]).endswith('SECOND.WAV')
     passed('stock_assignment_queue_retains_path_pointer_not_path_copy')
@@ -165,22 +166,22 @@ def main():
     # Negative control: a new gate is powerless without stock admission hooks.
     messages.clear();assert gate(m,'promote_begin')==0
     putstr(m,CONFIG+0x798,'A:\\SOUND_PAD\\PAD1\\OLD.WAV')
-    m.uc.mem_write(STACK,bytes(8));m.invoke(0x80008c68,[2,0,0,0])
-    assert messages==[] and getstr(m,CONFIG+0x798)==getstr(m,0x800a32ea)
-    assert word(m)==PROMOTING and word(m,0x807348cc)==0
+    m.uc.mem_write(STACK,bytes(8));m.invoke(S(0x80008c68),[2,0,0,0])
+    assert messages==[] and getstr(m,CONFIG+0x798)==getstr(m,S(0x800a32ea))
+    assert word(m)==PROMOTING and word(m,S(0x807348cc))==0
     passed('negative_control_ungated_stock_clear_bypasses_proposed_gate')
 
     # Original worker loop serializes callbacks and exposes busy throughout.
-    r=StockRig();m=r.m;seen=[];pending=[0x8004ba41,0x8004b9a1]
+    r=StockRig();m=r.m;seen=[];pending=[S(0x8004ba41),S(0x8004b9a1)]
     def receive(args):
         if not pending:
             m.reached_return=True;m.uc.emu_stop();return 1
         m.uc.mem_write(args[1],struct.pack('<8I',pending.pop(0),0,0,0,0,0,0,0));return 0
-    m.hooks[0x800483a8]=receive
-    for address,label in ((0x8004ba40,'stop'),(0x8004b9a0,'start')):
-        m.hooks[address]=lambda a,label=label: seen.append((label,word(m,0x80578ec0))) or 0
-    m.invoke(0x80034bc8,[])
-    assert seen==[('stop',1),('start',1)] and word(m,0x80578ec0)==0
+    m.hooks[S(0x800483a8)]=receive
+    for address,label in ((S(0x8004ba40),'stop'),(S(0x8004b9a0),'start')):
+        m.hooks[address]=lambda a,label=label: seen.append((label,word(m,S(0x80578ec0)))) or 0
+    m.invoke(S(0x80034bc8),[])
+    assert seen==[('stop',1),('start',1)] and word(m,S(0x80578ec0))==0
     passed('original_record_worker_serializes_callbacks',observed=seen)
 
     report=dict(passed_groups=len(results),results=results,

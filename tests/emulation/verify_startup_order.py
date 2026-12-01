@@ -3,6 +3,8 @@
 
 This audit intentionally does not authorize any startup/release hook.
 """
+from stock_target import S,TARGET
+SCATTER=TARGET['scatter']
 import hashlib
 import json
 from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB, CS_MODE_MCLASS
@@ -13,8 +15,8 @@ from verify_pad_protocol import ROOT, IMAGE, BIAS
 from verify_firmware_workflow import put32
 from verify_scheduling_boundaries import stop
 
-SCHEDULER=0x801f9048
-INIT=0x801f8f1c
+SCHEDULER=S(0x801f9048)
+INIT=S(0x801f8f1c)
 
 
 class StartupRig(QueueRig):
@@ -25,14 +27,14 @@ class StartupRig(QueueRig):
         self.events=[];self.mutexes=0;self.queue_calls=0
         self.init_result=None;self.kernel_entered=False;self.idle_failed=False
         m=self.m
-        m.uc.mem_map(0x20220000,0xe000)
-        m.uc.mem_write(0x20220000,IMAGE[0x800a9408-BIAS:0x800a9408-BIAS+0xd6dc])
+        m.uc.mem_map(S(0x20220000),0xe000)
+        m.uc.mem_write(S(0x20220000),IMAGE[SCATTER[0]-BIAS:SCATTER[0]-BIAS+SCATTER[2]])
         m.uc.mem_map(0xe000e000,0x1000)
         # Early cache/board initialization is outside this bounded audit.
-        for fn in (0x8001b320,0x8001b650):
+        for fn in (S(0x8001b320),S(0x8001b650)):
             m.hooks[fn]=lambda a,fn=fn:self.events.append(hex(fn)) or 0
-        m.hooks[0x8006de78]=self.allocate
-        for fn in (0x80073ec8,0x80073f18):m.hooks[fn]=lambda a:0
+        m.hooks[S(0x8006de78)]=self.allocate
+        for fn in (S(0x80073ec8),S(0x80073f18)):m.hooks[fn]=lambda a:0
         def task(a):
             assert self.word(SCHEDULER)==0
             # Original early timer setup has already enabled this source.
@@ -42,27 +44,27 @@ class StartupRig(QueueRig):
             if fail==('task',n) or (fail==('idle',1) and n==36):
                 put32(m,a[5],0);return 0xffffffff
             return result
-        m.hooks[0x80076c60]=task
+        m.hooks[S(0x80076c60)]=task
         def mutex(a):
             self.mutexes+=1
             return 0 if fail==('mutex',self.mutexes) else 0x5555
-        m.hooks[0x80076318]=mutex
+        m.hooks[S(0x80076318)]=mutex
         original_allocate=self.allocate
         def allocate(a):
             self.queue_calls+=1
             return 0 if fail==('queue',self.queue_calls) else original_allocate(a)
-        m.hooks[0x8006de78]=allocate
+        m.hooks[S(0x8006de78)]=allocate
         if not real_scheduler:
             def scheduler(a):
                 self.init_result=a[0];self.events.append('scheduler');return 0
-            m.hooks[0x800745b8]=scheduler
+            m.hooks[S(0x800745b8)]=scheduler
         else:
             def entered(a):self.kernel_entered=True;return stop(m)
             def failed(a):self.idle_failed=True;return stop(m)
-            m.hooks[0x80076158]=entered
-            m.hooks[0x80074628]=failed
+            m.hooks[S(0x80076158)]=entered
+            m.hooks[S(0x80074628)]=failed
 
-    def boot(self):return self.m.invoke(0x80067a60,[])
+    def boot(self):return self.m.invoke(S(0x80067a60),[])
 
 
 def main():
@@ -71,7 +73,7 @@ def main():
     r=StartupRig();assert r.boot()==0
     assert len(r.tasks)==35 and r.mutexes==86 and r.queue_calls==8
     assert r.init_result==0 and r.word(SCHEDULER)==0
-    assert r.word(0x801f8f38)!=0 and r.m.uc.mem_read(INIT,1)==b'\1'
+    assert r.word(S(0x801f8f38))!=0 and r.m.uc.mem_read(INIT,1)==b'\1'
     assert r.word(0xe000e014)==599999 and r.word(0xe000e010)==7
     assert r.m.uc.mem_read(0xe000ed23,1)==b'\xf0'
     passed('stock_boot_configures_SysTick_before_creating_tasks_and_queues',
@@ -81,9 +83,9 @@ def main():
         r=StartupRig(fail);assert r.boot()==0
         assert r.init_result==0xffffffff and r.events[-1]=='scheduler'
         assert r.m.uc.mem_read(INIT,1)==b'\1'
-        assert (r.word(0x801f8f38)==0)==(fail==('queue',7))
+        assert (r.word(S(0x801f8f38))==0)==(fail==('queue',7))
         before=(len(r.tasks),r.mutexes,r.queue_calls)
-        assert r.m.invoke(0x80048248,[])==0
+        assert r.m.invoke(S(0x80048248),[])==0
         assert before==(len(r.tasks),r.mutexes,r.queue_calls)
     passed('initializer_failure_is_ignored_by_boot_and_latched_done_flag_is_not_success',
            injected_failures=['first task','first mutex','first queue','RecPlayCtl queue'])
@@ -102,18 +104,18 @@ def main():
     # startup prefix. Child drivers and clock/delay effects are fixtures.
     m=Emulator();events=[]
     md=Cs(CS_ARCH_ARM,CS_MODE_THUMB|CS_MODE_MCLASS)
-    for addr,size,op,arg in md.disasm_lite(IMAGE[0x8001b0e8-BIAS:0x8001b2a2-BIAS],0x8001b0e8):
+    for addr,size,op,arg in md.disasm_lite(IMAGE[S(0x8001b0e8)-BIAS:S(0x8001b2a2)-BIAS],S(0x8001b0e8)):
         if op in ('bl','b.w') and arg.startswith('#'):
             target=int(arg[1:],16)
-            if target!=0x8000178e:
+            if target!=S(0x8000178e):
                 m.hooks[target]=lambda a,target=target:events.append(hex(target)) or 0
-    for fn in (0x800328f8,0x8002f8a0,0x80008bc0,0x80009a40,0x80034de8,
-               0x80009848,0x80009930,0x8003bc30,0x800402c0,0x80076950):
+    for fn in (S(0x800328f8),S(0x8002f8a0),S(0x80008bc0),S(0x80009a40),S(0x80034de8),
+               S(0x80009848),S(0x80009930),S(0x8003bc30),S(0x800402c0),S(0x80076950)):
         m.hooks[fn]=lambda a,fn=fn:events.append(hex(fn)) or 0
     def boundary(a):events.append('UI_mode_selection');return stop(m)
     # Stop at a caller instruction, not the shared getter used during board init.
-    m.hooks[0x8002c21a]=boundary
-    m.invoke(0x8006dd70,[])
+    m.hooks[S(0x8002c21a)]=boundary
+    m.invoke(S(0x8006dd70),[])
     assert events.count('0x80077686')==4
     assert events.index('0x80077686')<events.index('0x8002f8a0')<events.index('0x80009a40')
     assert events[-1]=='UI_mode_selection'

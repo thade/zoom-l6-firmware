@@ -10,9 +10,10 @@ if not __debug__:
     # Image builders enforce every container/patch invariant with assert.
     sys.exit('Refusing to build firmware images with Python -O: asserts are disabled')
 ROOT=Path(__file__).resolve().parents[2]
-SOURCE=ROOT/'Reference/L6_v1.10_E/L6.BIN'
+import stock_target
+SOURCE=stock_target.SOURCE   # the targeted stock L6.BIN (stock_target.py, L6_STOCK)
 OUT=ROOT/'deployment/01_usb_marker'
-STOCK_SHA='64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb'
+STOCK_SHA=stock_target.STOCK_SHA
 MARKER_OFFSET=0xa1d55
 CHECKSUM_OFFSET=0x1fc
 
@@ -29,9 +30,10 @@ def validate(b):
     assert struct.unpack_from('<II',b,0x6c)==(0,0), 'BOOT descriptor changed'
     assert struct.unpack_from('<II',b,0x78)==(0x100,0x395100)
     assert struct.unpack_from('>I',b,CHECKSUM_OFFSET)[0]==sum(b[0x200:])&0xffffffff
-    assert b[0x2851fc:0x285200]==b'0110' and b[0x2951fc:0x295200]==b'0100'
+    assert b[0x2851fc:0x285200]==stock_target.TARGET['trailer'] and b[0x2951fc:0x295200]==b'0100'
 
 def build():
+    stock_target.require_version('1.10')   # experiment 1's marker offset is v1.10's
     stock=SOURCE.read_bytes();assert digest(stock)==STOCK_SHA
     validate(stock);assert stock[MARKER_OFFSET-5:MARKER_OFFSET+3]==b'ZOOM L6\0'
     candidate=bytearray(stock);candidate[MARKER_OFFSET]=ord('T')

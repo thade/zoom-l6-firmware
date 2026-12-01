@@ -4,6 +4,7 @@
 All edits are emulator-memory edits. No image, checksum or device access.
 Physical RAM, cache/interrupt behavior and storage integration remain unbound.
 """
+from stock_target import S,MAIN_END,lazy,TARGET
 import hashlib,itertools,json,random,struct,sys
 from unicorn import Uc,UC_ARCH_ARM,UC_MODE_THUMB,UC_HOOK_CODE,UC_HOOK_MEM_READ,UC_HOOK_MEM_WRITE
 from unicorn import arm_const as A
@@ -16,8 +17,8 @@ from plan_capture_packing import packing,report,DECOMPRESS,ZERO,TABLE_END
 from scatter_codec import compress,expand
 from audit_capture_packing import audit
 
-PACK=packing();ELF=ROOT/'src/capture/capture-only-placement.elf'
-SOURCE,DEST,LENGTH,_=0x800a9408,0x20220000,0xd6dc,0x80079498
+PACK=lazy(packing);ELF=ROOT/'src/capture/capture-only-placement.elf'
+SOURCE,DEST,LENGTH,_=TARGET['scatter']   # v1.10: 0x800a9408,0x20220000,0xd6dc,0x80079498
 
 def edit_memory(uc,pack=PACK):
     uc.mem_write(SOURCE,b'\xff'*LENGTH)
@@ -49,8 +50,8 @@ def expand_payloads(m,pack):
 
 def native_expand(packed,size):
     u=Uc(UC_ARCH_ARM,UC_MODE_THUMB)
-    u.mem_map(0x80000000,0x1000000);u.mem_write(0x80001000,IMAGE[0x200:0xb5ce4])
-    u.mem_map(0x20000000,0x40000);u.mem_map(0x21000000,0x40000)
+    u.mem_map(0x80000000,0x1000000);u.mem_write(S(0x80001000),IMAGE[0x200:MAIN_END])
+    u.mem_map(S(0x20000000),0x40000);u.mem_map(0x21000000,0x40000)
     source=0x21000010;dest=0x21020010
     assert len(packed)<0x1fff0 and size<0x1fff0
     u.mem_write(source-16,b'\x5a'*(len(packed)+32));u.mem_write(source,packed)
@@ -60,7 +61,7 @@ def native_expand(packed,size):
     u.hook_add(UC_HOOK_MEM_WRITE,lambda uc,k,a,n,v,x:writes.append((a,n)),
                begin=dest-16,end=dest+size+15)
     u.reg_write(A.UC_ARM_REG_R0,source);u.reg_write(A.UC_ARM_REG_R1,dest)
-    u.reg_write(A.UC_ARM_REG_R2,size);u.reg_write(A.UC_ARM_REG_SP,0x20010000)
+    u.reg_write(A.UC_ARM_REG_R2,size);u.reg_write(A.UC_ARM_REG_SP,S(0x20010000))
     u.reg_write(A.UC_ARM_REG_LR,RETURN|1)
     u.emu_start(DECOMPRESS|1,RETURN,count=5000000)
     assert u.reg_read(A.UC_ARM_REG_PC)==RETURN and u.reg_read(A.UC_ARM_REG_R0)==0
@@ -76,30 +77,30 @@ def startup(candidate,pack=PACK):
     # Selective hooks leave the large stock zero/decompress loops native.
     u=Uc(UC_ARCH_ARM,UC_MODE_THUMB)
     u.mem_map(0x80000000,0x2000000);u.mem_write(0x80000000,b'\xa5'*0x2000000)
-    u.mem_map(0x20000000,0x40000);u.mem_write(0x20000000,b'\xa5'*0x40000)
-    u.mem_map(0x20210000,0x20000);u.mem_write(0x20210000,b'\xa5'*0x20000)
+    u.mem_map(S(0x20000000),0x40000);u.mem_write(S(0x20000000),b'\xa5'*0x40000)
+    u.mem_map(S(0x20210000),0x20000);u.mem_write(S(0x20210000),b'\xa5'*0x20000)
     u.mem_map(0,0x1000);u.mem_write(0,b'\xa5'*0x1000)
-    u.mem_write(0x80001000,IMAGE[0x200:0xb5ce4]) # unchanged stock length only
+    u.mem_write(S(0x80001000),IMAGE[0x200:MAIN_END]) # unchanged stock length only
     if candidate:edit_memory(u,pack)
     entered=[];helpers=[]
     def main(uc,a,n,x):entered.append(a);uc.emu_stop()
-    u.hook_add(UC_HOOK_CODE,main,begin=0x80067a60,end=0x80067a60)
+    u.hook_add(UC_HOOK_CODE,main,begin=S(0x80067a60),end=S(0x80067a60))
     def helper(uc,a,n,x):helpers.append((a,*[uc.reg_read(r) for r in
                          (A.UC_ARM_REG_R0,A.UC_ARM_REG_R1,A.UC_ARM_REG_R2)]))
-    for address in (DECOMPRESS,ZERO,0x80079498):
+    for address in (DECOMPRESS,ZERO,S(0x80079498)):
         u.hook_add(UC_HOOK_CODE,helper,begin=address,end=address)
-    u.emu_start(0x80001401,0x80067a62,count=100000000)
-    assert entered==[0x80067a60]
-    assert u.reg_read(A.UC_ARM_REG_SP)==0x2021fff0
+    u.emu_start(S(0x80001401),S(0x80067a62),count=100000000)
+    assert entered==[S(0x80067a60)]
+    assert u.reg_read(A.UC_ARM_REG_SP)==S(0x2021fff0)
     assert len(helpers)==(10 if candidate else 8)
     hashes=[]
-    for table in range(0x800a68dc,0x800a695c,16):
+    for table in range(S(0x800a68dc),S(0x800a695c),16):
         src,dest,length,method=struct.unpack_from('<4I',IMAGE,table-BIAS)
         data=bytes(u.mem_read(dest,length))
         expected=(pack['dsp'] if candidate else IMAGE[SOURCE-BIAS:SOURCE-BIAS+LENGTH]) if dest==DEST else None
         if method==ZERO:assert data==bytes(length)
         elif expected is not None:assert data==expected
-        elif method==0x80079498:assert data==IMAGE[src-BIAS:src-BIAS+length]
+        elif method==S(0x80079498):assert data==IMAGE[src-BIAS:src-BIAS+length]
         else:assert expand(IMAGE[src-BIAS:],length)[0]==data
         hashes.append(dict(destination=dest,bytes=length,sha256=hashlib.sha256(data).hexdigest()))
     j=pack['jumps'];start=j['candidate_code_start'];end=j['candidate_load_end']
@@ -184,17 +185,17 @@ def main():
         assert len(bytes.fromhex(e['old']))==len(bytes.fromhex(e['new']))
         assert e['address']+len(bytes.fromhex(e['new']))<=SOURCE
     assert struct.unpack_from('<I',IMAGE,0x2851f8)[0]==0xb5ae4
-    assert TABLE_END+32<=0x800a6980
+    assert TABLE_END+32<=S(0x800a6980)
     passed('two_extra_records_fit_table_padding_without_MAIN_length_or_original_destination_changes')
 
     refs=audit()
     assert not refs['unresolved_raw_candidates'] and not refs['unresolved_decoded_candidates']
     assert not refs['bounded_movw_movt_candidates']
     assert len(refs['raw_candidates'])==16 and len(refs['decoded_reference_candidates'])==10
-    assert any(r['address']==0x800a691c and r['value']==SOURCE for r in refs['raw_candidates'])
-    assert any(r['address']==0x800a694c and r['value']==SOURCE for r in refs['raw_candidates'])
-    assert any(r['address']==0x80068928 and 'instruction' in r for r in refs['raw_candidates'])
-    assert any(r['address']==0x800a0b50 and r['stored_value']==0x8005f351 for r in refs['decoded_reference_candidates'])
+    assert any(r['address']==S(0x800a691c) and r['value']==SOURCE for r in refs['raw_candidates'])
+    assert any(r['address']==S(0x800a694c) and r['value']==SOURCE for r in refs['raw_candidates'])
+    assert any(r['address']==S(0x80068928) and 'instruction' in r for r in refs['raw_candidates'])
+    assert any(r['address']==S(0x800a0b50) and r['stored_value']==S(0x8005f351) for r in refs['decoded_reference_candidates'])
     (ROOT/'analysis/capture_packing_reference_audit.json').write_text(json.dumps(refs,indent=2)+'\n')
     passed('bounded_source_and_table_reference_audit_retains_and_explains_all_candidates',
            halfword_decodes=refs['halfword_decodes'],raw_candidates=16,decoded_candidates=10,

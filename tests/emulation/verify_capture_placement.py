@@ -4,6 +4,7 @@
 The application copier is original. MAIN extension loading, physical memory,
 full DSP frames, RTOS scheduling and synchronous file completion are fixtures.
 """
+from stock_target import S,lazy
 import hashlib,json,struct,sys
 from unicorn import UcError,UC_HOOK_CODE,UC_PROT_NONE,UC_ERR_FETCH_PROT
 from unicorn import arm_const as A
@@ -16,8 +17,8 @@ from verify_scheduling_boundaries import stop
 sys.path.insert(0,str(ROOT/'tools/firmware'))
 from capture_jump_patches import ELF,SCATTER,SPECS,BIAS,plan,make_patch
 
-REPORT=plan()
-RAM_SITES={p['site'] for p in REPORT['patches']}
+REPORT=lazy(plan)
+RAM_SITES={s['site'] for s in SPECS}   # the plan's patch sites
 REGS=[getattr(A,'UC_ARM_REG_R'+str(i)) for i in range(13)]
 FP=[getattr(A,'UC_ARM_REG_S'+str(i)) for i in range(32)]
 STATUS=[A.UC_ARM_REG_SP,A.UC_ARM_REG_LR,A.UC_ARM_REG_APSR,A.UC_ARM_REG_FPSCR]
@@ -54,11 +55,11 @@ class PlacementRig(IntegrationRig):
         # No PC interception at either tested site. Fetch and execute the bytes.
         if address not in RAM_SITES:super().redirect(address,name,always)
     def window(self,start,end):
-        if start!=0x20229b82 or end!=0x2022a77a:return super().window(start,end)
+        if start!=S(0x20229b82) or end!=S(0x2022a77a):return super().window(start,end)
         # Run the actual prologue to create the saved frame, then the selected
         # ring window and actual epilogue. The middle DSP remains omitted.
         m=self.m;top=m.stack
-        super().window(0x202263e0,0x202263ec)
+        super().window(S(0x202263e0),S(0x202263ec))
         frame=m.uc.reg_read(A.UC_ARM_REG_SP);assert top-frame==0x188
         saved=self.raw(frame,0x188)
         m.stack=frame
@@ -75,7 +76,7 @@ def seed(r,flags,misalign):
     for i,x in enumerate(FP):u.reg_write(x,0x3f000000+i*123)
     u.reg_write(A.UC_ARM_REG_R4,B);u.reg_write(A.UC_ARM_REG_R11,B)
     u.reg_write(A.UC_ARM_REG_SP,r.m.stack+misalign)
-    u.reg_write(A.UC_ARM_REG_LR,0x20001001)
+    u.reg_write(A.UC_ARM_REG_LR,S(0x20001001))
     u.reg_write(A.UC_ARM_REG_APSR,(flags<<28)|0x080f0000)
     u.reg_write(A.UC_ARM_REG_FPSCR,0x01400000)
 
@@ -104,12 +105,12 @@ def main():
         try:make_patch(corrupt,p,p['target'])
         except ValueError:pass
         else:raise AssertionError('changed stock bytes accepted')
-        for bad in (p['target']&~1,0x10010001,0x801f5401):
+        for bad in (p['target']&~1,0x10010001,S(0x801f5401)):
             try:make_patch(IMAGE,p,bad)
             except ValueError:pass
             else:raise AssertionError('invalid target accepted')
     assert not REPORT['direct_interior_branches']
-    assert REPORT['globals_start']==0x80960080 and REPORT['globals_end']==0x809600dc
+    assert REPORT['globals_start']==S(0x80960080) and REPORT['globals_end']==S(0x809600dc)
     assert REPORT['candidate_code_start']>REPORT['original_loaded_end']
     assert all(s['address']>=REPORT['candidate_code_start'] for s in REPORT['segments'])
     passed('exact_complete_instruction_spans_aligned_literals_and_invalid_inputs',patch_bytes=[8,10],
@@ -132,7 +133,7 @@ def main():
                 for patched in (False,True):
                     r=PlacementRig(patched=patched,enabled=False);seed(r,flags,misalign)
                     put32(r.m,B+0x6220,selector)
-                    states.append(run_raw(r,0x202269f8,0x20226a00))
+                    states.append(run_raw(r,S(0x202269f8),S(0x20226a00)))
                     assert not r.entries
                 assert states[0]==states[1],('tap',flags,selector,misalign)
                 count+=1
@@ -147,7 +148,7 @@ def main():
                 frame=r.m.uc.reg_read(A.UC_ARM_REG_SP);saved=dsp_frame(r,frame)
                 r.m.uc.reg_write(A.UC_ARM_REG_R1,0x53ec)
                 r.m.uc.reg_write(A.UC_ARM_REG_R0,0x11223344)
-                states.append(run_raw(r,0x2022a776))
+                states.append(run_raw(r,S(0x2022a776)))
                 assert r.raw(frame,len(saved))==saved
                 assert r.raw(B+0x53ec,4)==struct.pack('<I',0x11223344)
                 assert r.m.uc.reg_read(A.UC_ARM_REG_SP)==frame+0x188
@@ -163,11 +164,11 @@ def main():
                 r=PlacementRig(patched=patched,enabled=False);seed(r,10,misalign)
                 top=r.m.uc.reg_read(A.UC_ARM_REG_SP)
                 r.m.uc.reg_write(A.UC_ARM_REG_LR,RETURN|1)
-                run_raw(r,0x202263e0,0x202263ec)
+                run_raw(r,S(0x202263e0),S(0x202263ec))
                 frame=r.m.uc.reg_read(A.UC_ARM_REG_SP);assert top-frame==0x188
                 saved=r.raw(frame,0x188)
                 put32(r.m,B+0x53ec,0);r.m.uc.reg_write(A.UC_ARM_REG_R0,capacity)
-                states.append(run_raw(r,0x2022a766))
+                states.append(run_raw(r,S(0x2022a766)))
                 assert r.raw(frame,len(saved))==saved
                 assert r.m.uc.reg_read(A.UC_ARM_REG_SP)==top
                 assert struct.unpack('<I',r.raw(B+0x53ec,4))[0]==min(64,capacity)
@@ -192,7 +193,7 @@ def main():
     r=PlacementRig(enabled=False)
     start=REPORT['candidate_code_start']&~0xfff;end=(REPORT['candidate_load_end']+4095)&~4095
     r.m.uc.mem_protect(start,end-start,UC_PROT_NONE)
-    try:run_raw(r,0x202269f8,0x20226a00)
+    try:run_raw(r,S(0x202269f8),S(0x20226a00))
     except UcError as error:
         assert error.errno==UC_ERR_FETCH_PROT
         assert r.m.uc.reg_read(A.UC_ARM_REG_PC)==REPORT['patches'][0]['target']&~1

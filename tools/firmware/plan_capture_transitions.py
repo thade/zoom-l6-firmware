@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline Main receive binding and transition executor; JSON only, no image."""
+from stock_target import S
 import json,struct
 from capstone import Cs,CS_ARCH_ARM,CS_MODE_THUMB,CS_MODE_MCLASS
 from capture_jump_patches import ROOT,BIAS,symbols
@@ -7,11 +8,11 @@ from build_deployment_probe import SOURCE
 from build_added_code_probe import branch
 from plan_capture_composed import plan as composed_plan
 ELF=ROOT/'src/capture/capture-only-transitions.elf'
-RECEIVERS=((0x8002c258,'f4f71afa'),(0x8002c39c,'f4f778f9'),
-           (0x8002c3d4,'f4f75cf9'),(0x8002c408,'f4f742f9'),(0x8002c440,'f4f726f9'))
+RECEIVERS=((S(0x8002c258),'f4f71afa'),(S(0x8002c39c),'f4f778f9'),
+           (S(0x8002c3d4),'f4f75cf9'),(S(0x8002c408),'f4f742f9'),(S(0x8002c440),'f4f726f9'))
 
-def receive_patch(stock,site,original,target,*,code_interval=(0x800b6b00,0x801f5400),
-                  original_callee=0x80020690,adapter='storage_main_receive'):
+def receive_patch(stock,site,original,target,*,code_interval=(S(0x800b6b00),S(0x801f5400)),
+                  original_callee=S(0x80020690),adapter='storage_main_receive'):
     if not target&1 or not code_interval[0]<=target<code_interval[1]:
         raise ValueError('Main receive target must be candidate Thumb code')
     old=bytes.fromhex(original)
@@ -29,7 +30,7 @@ def receive_patch(stock,site,original,target,*,code_interval=(0x800b6b00,0x801f5
         adapter=adapter,target=target,resume=site+4,original_callee=original_callee)
 
 def plan():
-    p=composed_plan(ELF,0x809600e8,9887)
+    p=composed_plan(ELF,S(0x809600e8),9887)
     stock=SOURCE.read_bytes();target=symbols(ELF)['storage_main_receive']
     p['patches'] += [receive_patch(stock,site,old,target) for site,old in RECEIVERS]
     ordered=sorted(p['patches'],key=lambda x:x['site'])
@@ -38,7 +39,7 @@ def plan():
     p.update(status='offline_Main_transition_binding_not_deployable',
         storage_gate='one generation; close optional storage and retain all control objects until reboot',
         transition_executor='five Main receive calls retain request on original stack; one-tick yield while closing',
-        native_transition_entries=[0x8000c220,0x8000c288,0x8000c2d8,0x80009b18,0x80009a40],
+        native_transition_entries=[S(0x8000c220),S(0x8000c288),S(0x8000c2d8),S(0x80009b18),S(0x80009a40)],
         limitations=p['limitations']+[
             'Stock callees cannot be replaced with this API: their callers ignore busy and resume effects',
             'Five Main receiver sites are bound offline; exhaustive event/indirect ingress and filesystem lock dependencies remain to qualify',

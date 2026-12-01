@@ -5,6 +5,7 @@ Original instructions remain unmodified. Control events and the file worker are
 serialized fixtures in this suite; verify_bridge_events adds controlled queue
 interleavings. Neither is real RTOS transport or a flashable patch.
 """
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE
 from unicorn import arm_const as A
@@ -18,17 +19,17 @@ from verify_firmware_workflow import put32
 from verify_pad_protocol import ROOT,IMAGE
 
 BR=0x22018000
-HOOKS={0x8001078a:'emulator_outer_hook',0x202269f8:'emulator_tap_hook',
-       0x2022a776:'emulator_commit_hook',0x80006908:'emulator_start_hook',
-       0x80006918:'emulator_stop_hook',0x8000b158:'emulator_admit_hook',
-       0x80034fc0:'emulator_reject_hook'}
+HOOKS={S(0x8001078a):'emulator_outer_hook',S(0x202269f8):'emulator_tap_hook',
+       S(0x2022a776):'emulator_commit_hook',S(0x80006908):'emulator_start_hook',
+       S(0x80006918):'emulator_stop_hook',S(0x8000b158):'emulator_admit_hook',
+       S(0x80034fc0):'emulator_reject_hook'}
 
 class BridgeRig(ExchangeRig):
     outer_hook='emulator_outer_hook'
     def __init__(self,count=8):
         super().__init__(count=count);m=self.m
         self.blayout=struct.unpack('<6I',self.raw(self.syms['bridge_layout'],24))
-        put32(m,B+0x53c8,0x2022a791);put32(m,BR+12,123)
+        put32(m,B+0x53c8,S(0x2022a791));put32(m,BR+12,123)
         assert self.life('life_prepare',0,1)==0
         assert m.invoke(self.syms['bridge_bind'],[BR,P,LIFE,STATE])==0
         self.hooks_enabled=True;self.entries=[]
@@ -40,8 +41,8 @@ class BridgeRig(ExchangeRig):
                 if self.hooks_enabled:
                     self.entries.append(name);uc.reg_write(A.UC_ARM_REG_PC,self.syms[name])
             m.uc.hook_add(UC_HOOK_CODE,redirect,begin=address,end=address)
-        put32(m,0x8077ca30+0x440,0x557);m.uc.mem_write(TARGET,b'\xff')
-        self.original_ram=self.raw(0x8077ca30,0x4000)
+        put32(m,S(0x8077ca30)+0x440,0x557);m.uc.mem_write(TARGET,b'\xff')
+        self.original_ram=self.raw(S(0x8077ca30),0x4000)
     def step(self,session=123):return self.m.invoke(self.syms['bridge_step'],[BR,session])
     def eligible(self):return self.m.invoke(self.syms['bridge_verified_path'],[BR,123])
     def pump(self):
@@ -52,18 +53,18 @@ class BridgeRig(ExchangeRig):
     def block(self):
         before=len(self.calls);m=self.m
         m.uc.reg_write(A.UC_ARM_REG_R0,struct.unpack('<I',self.raw(B+0x53c8,4))[0])
-        self.window(0x8001078a,0x8001078c)
+        self.window(S(0x8001078a),S(0x8001078c))
         samples=[values(self.sequence+i) for i in range(64)]
         self.floats(MIX,[v[0]*2**31 for v in samples]+[v[1]*2**31 for v in samples])
         self.gain(.5);self.stock_staging();samples=struct.unpack('<128f',self.raw(STAGING))
         self.position=self.cursor;self.master_block(list(samples[:64]),list(samples[64:]))
         self.cursor=struct.unpack('<I',self.raw(B+0x53e4,4))[0];self.sequence+=64
         assert len(self.calls)==before,'Audio hook performed IO'
-    def start(self):self.window(0x80034f44,0x80034f4c)
+    def start(self):self.window(S(0x80034f44),S(0x80034f4c))
     def admit(self):
         self.m.uc.reg_write(A.UC_ARM_REG_R6,REC)
-        self.window(0x8000b158,0x8000b160)
-    def stop(self):self.window(0x8004ba44,0x8004ba4c)
+        self.window(S(0x8000b158),S(0x8000b160))
+    def stop(self):self.window(S(0x8004ba44),S(0x8004ba4c))
     def assert_failed(self):
         assert self.pump() not in (0,10,11)
         assert not self.eligible() and not self.life('life_verified_path')
@@ -97,21 +98,21 @@ def main():
         for i,reg in enumerate(fp):m.uc.reg_write(reg,0x3f000000+i*123)
         m.uc.reg_write(A.UC_ARM_REG_APSR,0xa80f0000)
         m.uc.reg_write(A.UC_ARM_REG_FPSCR,0x01400000)
-        r.window(0x202269f8,0x202269fc)
+        r.window(S(0x202269f8),S(0x202269fc))
         snapshots.append([m.uc.reg_read(reg) for reg in regs+fp+
             [A.UC_ARM_REG_SP,A.UC_ARM_REG_LR,A.UC_ARM_REG_APSR,A.UC_ARM_REG_FPSCR]])
     assert snapshots[0]==snapshots[1],[(i,hex(x),hex(y)) for i,(x,y) in enumerate(zip(*snapshots)) if x!=y]
     passed('tap_trampoline_preserves_live_integer_FPU_status_and_stack_state_at_continuation')
 
     r=BridgeRig();r.block();r.start()
-    put32(r.m,0x8077ca30+0x440,0x157) # missing ordinary master registration
-    r.original_ram=r.raw(0x8077ca30,0x4000)
+    put32(r.m,S(0x8077ca30)+0x440,0x157) # missing ordinary master registration
+    r.original_ram=r.raw(S(0x8077ca30),0x4000)
     r.admit();r.assert_failed()
     passed('missing_required_stock_registration_cancels_prepared_optional_file')
 
     r=BridgeRig();r.block()
-    r.m.hooks[0x80006290]=lambda a:1;r.m.hooks[0x80007c20]=lambda a:0
-    r.m.invoke(0x80034f40,[0xffffffff])
+    r.m.hooks[S(0x80006290)]=lambda a:1;r.m.hooks[S(0x80007c20)]=lambda a:0
+    r.m.invoke(S(0x80034f40),[0xffffffff])
     assert 'emulator_start_hook' in r.entries and 'emulator_reject_hook' in r.entries
     r.assert_failed()
     passed('original_rejected_record_request_closes_optional_file_without_starting_capture')
@@ -123,15 +124,15 @@ def main():
     passed('overwritten_required_generation_automatically_cancels_extra_file_and_stock_ring_keeps_advancing')
 
     r=BridgeRig();r.start();r.admit();r.block();assert r.pump()==11
-    put32(r.m,B+0x53c8,0x80010961)
-    r.m.uc.reg_write(A.UC_ARM_REG_R0,0x80010961)
-    before=len(r.calls);r.window(0x8001078a,0x8001078c)
+    put32(r.m,B+0x53c8,S(0x80010961))
+    r.m.uc.reg_write(A.UC_ARM_REG_R0,S(0x80010961))
+    before=len(r.calls);r.window(S(0x8001078a),S(0x8001078c))
     assert len(r.calls)==before;r.assert_failed()
     passed('outer_entry_notices_alternative_callback_and_defers_file_cancellation_to_worker')
 
     r=BridgeRig();r.start();r.admit();r.block()
     put32(r.m,B+0x53c8,0);r.m.uc.reg_write(A.UC_ARM_REG_R0,0)
-    r.window(0x8001078a,0x8001078e);r.assert_failed()
+    r.window(S(0x8001078a),S(0x8001078e));r.assert_failed()
     passed('null_callback_follows_original_skip_branch_and_cancels_optional_take')
 
     r=BridgeRig(count=2);r.start();r.admit();r.block()
