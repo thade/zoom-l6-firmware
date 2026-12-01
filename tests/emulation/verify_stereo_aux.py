@@ -284,7 +284,7 @@ def main():
     report = dict(
         passed_groups=len(results), results=results,
         firmware_sha256=hashlib.sha256(IMAGE).hexdigest(),
-        boundaries=dict(mixer='0x20224b90', control='0x80048c78',
+        boundaries=dict(mixer=f'{S(0x20224b90):#x}', control=f'{S(0x80048c78):#x}',
                         aux1_coefficients=hex(MATRIX+80), aux2_coefficients=hex(MATRIX+120),
                         aux1_bus=hex(BUS+512), aux2_bus=hex(BUS+768)),
         limitations=[

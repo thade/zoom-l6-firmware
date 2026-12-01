@@ -61,8 +61,9 @@ MAIN ends (0x800b82ec), so the source-reuse layout carries over shifted by
 | TABLE_TAIL / END / LIMIT | 0x800a691c / 0x800a695c / 0x800a6980 | 0x800a8000 / 0x800a8040 / 0x800a8080 |
 
 Packed with the stock compressor, the v1.20 DSP record is 0x8d51 bytes
-(v1.10: 0x8d4c). The 0.3.1 packed code then ends at 0x800b5f07, leaving
-9,189 bytes before the span end, the same margin as on v1.10.
+(v1.10: 0x8d4c). With the 0.4.0 code (built for v1.20, its two DSP call
+sites patched) 9,192 bytes are left before the span end; 0.3.1 leaves 9,181
+on v1.10.
 
 4. The DSP code
 Mostly the same code moved by 8 bytes, with its address constants

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Byte-checked patch plan for the simplified capture. JSON only, no image."""
-from stock_target import S,MAIN_END
+from stock_target import require_version,S,MAIN_END
 import hashlib,json,struct
 from capstone import Cs,CS_ARCH_ARM,CS_MODE_THUMB,CS_MODE_MCLASS
 from elftools.elf.elffile import ELFFile
@@ -102,6 +102,7 @@ def plan(elf_path=None,trial=False):
     """Capture plan (trial=False); the tap-only trial (True or 'tap': startup,
     ring size, DSP tap/commit and the status query, no recorder or storage
     hooks); or the take trial ('take': every capture site plus the query)."""
+    require_version('1.10')   # research on v1.10: its addresses and bytes are v1.10's
     if trial is True:trial='tap'
     elf_path=elf_path or {False:ELF,'tap':TRIAL_ELF,'take':TAKE_ELF,'handoff':HANDOFF_ELF,'diag':DIAG_ELF,'buffer':BUFFER_ELF}[trial]
     stock=SOURCE.read_bytes()

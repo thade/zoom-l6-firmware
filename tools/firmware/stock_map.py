@@ -140,9 +140,13 @@ def build_map(old,new):
         if so<=x<so+len(do):
             k=dsp_offset(x-so);return (None,'DSP bytes changed') if k is None else (sn+k,'DSP source')
         if old.spec['table']<=x<old.spec['table_end']+0x24:return x-old.spec['table']+new.spec['table'],'scatter table'
-        for r_old,r_new in zip(ro,rn):    # record sources inside the image, and their destinations
-            if r_old[0]and r_old[0]!=so and r_old[0]<=x<r_old[0]+r_old[2] and r_old[0]<old.main_end and r_old[2]==r_new[2]:
-                return x-r_old[0]+r_new[0],'record source'
+        copy=ro[[r[1] for r in ro].index(DSP)][3]   # the plain copy helper (the DSP record's)
+        for r_old,r_new in zip(ro,rn):    # record sources inside the image
+            if not r_old[0] or r_old[0]==so or r_old[0]>=old.main_end or r_old[2]!=r_new[2]:continue
+            if x==r_old[0]:return r_new[0],'record source'
+            # Inside a record only a plain copy keeps offsets (a compressed
+            # record's length is its output's), and only within MAIN.
+            if r_old[3]==copy and r_old[0]<x<min(r_old[0]+r_old[2],old.main_end):return x-r_old[0]+r_new[0],'record source'
         if 0x80001000<=x<old.spec['table']:
             m,how=via_shift(code_keys,code,x,0x400)
             return m,how and 'code '+how

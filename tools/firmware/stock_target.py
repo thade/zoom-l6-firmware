@@ -72,6 +72,9 @@ MAIN_END=0x200+TARGET['main_length']   # file offset where MAIN's code and data 
 # Reviewed by hand (2 December 2026, docs/research/firmware_v120_findings.txt):
 # addresses the generator leaves out or where its answer needed a check.
 MANUAL={
+    # The release's own layout in the reused DSP source span (TARGET), not a
+    # translation: the span's bytes moved by up to 8 between versions.
+    0x800a9688:0x800aae88,0x800b0a00:0x800b2200,0x800b1180:0x800b2980,
     # Image start and the scatter-loader entry the boot checks start from.
     0x80001000:0x80001000,0x80001401:0x80001401,
     # Veneers: the table grew by 0x88 below 0x80002878 and 0x90 from 0x80002ac0.
@@ -120,7 +123,7 @@ def S(address):
     if _map is None:
         _map={int(k,16):int(v[0],16) for k,v in json.loads(Path(__file__).with_name('stock_v120_map.json').read_text())['map'].items()}
     try:return _map[address]
-    except KeyError:raise KeyError(f'{address:#010x} has no reviewed v1.20 address (tools/firmware/stock_map.py, stock.MANUAL)') from None
+    except KeyError:raise KeyError(f'{address:#010x} has no reviewed v1.20 address (tools/firmware/stock_map.py, stock_target.MANUAL)') from None
 
 def F(offset):
     """A file offset inside MAIN (v1.10) in the targeted version."""

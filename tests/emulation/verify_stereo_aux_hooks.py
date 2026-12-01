@@ -107,7 +107,7 @@ def stock_facts():
                 g = send * (0.5 if post else 1)
                 assert seen[-1] == dict(row=aux+1, lane=j, ramp=1, g=f32(g)), seen[-1]
                 assert p.requests[-1] == (B + 0x5e34 + 40*(aux+1) + 4*j, 16, ST(aux+1, j), f32(g))
-    out['updater_issue_point'] = 'at 0x80048d44: r0=bus row (2=AUX1,3=AUX2), r4=lane, r2=ramp, s0=G'
+    out['updater_issue_point'] = f'at {S(0x80048d44):#x}: r0=bus row (2=AUX1,3=AUX2), r4=lane, r2=ramp, s0=G'
     # Level and mute setters call updater for buses 0,1,2 (ramped).
     p.requests.clear()
     p.run(S(0x80002918), [4, 90, 1])
@@ -196,7 +196,7 @@ def ramp_machinery():
     s1 = struct.unpack('<I', r.raw(ST(2, j), 4))[0]
     s2 = struct.unpack('<I', r.raw(ST(3, j+1), 4))[0]
     assert s1 == 0 and s2 == 0
-    return dict(samples=768, last_ramp_values=(a1[767], a2[767]), slot_buffer='0x80540a0c+k*0xc08')
+    return dict(samples=768, last_ramp_values=(a1[767], a2[767]), slot_buffer=f'{S(0x80540a0c):#x}+k*0xc08')
 
 
 def prototype():

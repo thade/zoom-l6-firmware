@@ -34,9 +34,11 @@ new firmware file on your own computer. You can also
 - **This replaces your mixer's firmware.** If a firmware ever fails to start,
   you can put Zoom's own firmware back from the card, because the small
   built-in program that performs updates is never changed by this project.
-  This was tested with a deliberately broken firmware (see
+  This was tested on 16 October 2026 with a deliberately broken firmware and
+  Zoom's v1.10 (see
   [If the mixer won't start](#if-the-mixer-wont-start-after-an-update)).
-  It is good evidence, not a guarantee.
+  Zoom's v1.20 update does not replace that program either, but the test
+  has not been repeated with v1.20. It is good evidence, not a guarantee.
 - **Zoom's licence forbids altering or reverse-engineering its firmware
   without permission.** Installing this is your decision and your
   responsibility. This project's MIT licence covers its own code only and
@@ -246,7 +248,8 @@ The test is written up in
 - **Installer script.** With the mixer's card mounted,
   `python tools/device/install_release.py --eject` copies the built `L6.BIN`
   to it (after backing up the card's existing `L6.BIN` and settings file) and
-  ejects the card. `--stock` installs Zoom's own `L6.BIN` instead (for going
+  ejects the card. Until 0.4.0 has been checked on a mixer and its hash
+  published, it needs `--any-image` as well. `--stock` installs Zoom's own `L6.BIN` instead (for going
   back, or for recovery with `--card /Volumes/<card>`). On Linux, or with
   several cards mounted, add `--card <card folder>`; `--eject` is macOS only.
 - [How it works](docs/architecture.md)

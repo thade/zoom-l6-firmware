@@ -9,7 +9,7 @@ series, the one stock computes for the louder side; in mono, or without the
 worker, every byte of state and output is as stock. The stock DSP state
 initialiser fills the limiter state. No device access.
 """
-from stock_target import S
+from stock_target import S,VERSION
 import json,random,struct
 from capstone import Cs,CS_ARCH_ARM,CS_MODE_THUMB,CS_MODE_MCLASS
 from unicorn.arm_const import (UC_ARM_REG_R4,UC_ARM_REG_R5,UC_ARM_REG_R6,UC_ARM_REG_R7,UC_ARM_REG_R8,UC_ARM_REG_R9,
@@ -136,7 +136,7 @@ def main():
     from build_master_trial import trial
     from build_deployment_probe import SOURCE
     import recipe as recipes
-    image,_,report,t=trial('release');stock=SOURCE.read_bytes()
+    image,_,report,t=trial('release' if VERSION=='1.20' else 'release_0_3_1');stock=SOURCE.read_bytes()
     recipe=recipes.make(stock,image,t['pack'],report['version'])
     edits=recipe['span']['dsp_edits']
     assert recipe['format']==2 and [e[0] for e in edits]==[q['site']-SCATTER[1] for q in sorted(sites.values(),key=lambda q:q['site'])]

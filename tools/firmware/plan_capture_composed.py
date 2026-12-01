@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One offline minimal startup/arena/hooks proposal. JSON only, no device image."""
-from stock_target import S
+from stock_target import S,require_version
 import json
 from capture_jump_patches import ROOT,BIAS
 from build_deployment_probe import SOURCE
@@ -13,6 +13,7 @@ STRIDE=960000
 SIZE_SITE=S(0x800121ce)
 
 def plan(elf_path=ELF,globals_end=S(0x809600e4),heap_requested=9855):
+    require_version('1.10')   # research on v1.10: its addresses and bytes are v1.10's
     p=hooks_plan(elf_path)
     stock=SOURCE.read_bytes()
     old=bytes.fromhex('4af68011');new=bytes.fromhex('46f28071')

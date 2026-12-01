@@ -51,6 +51,10 @@ from plan_master_ref import plan
 ANCHOR_FRAMES=4800   # 0.1 s of silence
 PINNED_SOURCES=('src/capture/master','src/capture/hook_macros.inc','src/capture/retention.h',
                 'src/diagnostics/health_hooks.S','tests/fixtures/capture_source_reuse.ld')
+def pinned_sources(m):
+    """The paths a pinned mode's commit is archived with: the v1.20 link
+    layout too for modes made from v1.20 (older tags do not have it)."""
+    return PINNED_SOURCES+(('tests/fixtures/capture_source_reuse_v120.ld',) if m.get('stock')=='1.20' else ())
 D='deployment/'
 # Each mode: its experiment, output folder and image name, the commit its
 # sources are pinned to and the image hash that must come out (installed or
@@ -154,7 +158,7 @@ def trial_elf(m):
     read (no git history); its hash check then decides."""
     def current():return build(trial=m.get('trial',True),stereo=m.get('stereo',False),diag=m.get('diag',False),flash=m.get('flash',False),link=m.get('link',False),stack=m.get('stack',False))
     if 'pin' not in m:yield current();return
-    try:archive=subprocess.run(['git','archive',m['pin'],*PINNED_SOURCES],cwd=ROOT,capture_output=True,check=True).stdout
+    try:archive=subprocess.run(['git','archive',m['pin'],*pinned_sources(m)],cwd=ROOT,capture_output=True,check=True).stdout
     except (OSError,subprocess.CalledProcessError):
         if not m.get('tree_fallback'):raise
         print(f"note: {m['pin']} not available (no git history or tags); building the working tree, "
@@ -205,7 +209,7 @@ def trial(mode='reference'):
                   else '6F/6E kind7 schema7 (chain, anchors, flash counters) and kind8 flash reads' if m.get('flash')
                   else '6F/6E kind7 schema8; schema 5 with task stack headroom and the hooks\' least free stack in place of the AUX gain rows' if m.get('stack')
                   else '6F/6E kind7 schema6; schema 5 with the panel switch diagnostics in place of the AUX gain rows' if m.get('diag')
-                  else '6F/6E kind7 schema5; as schema 4 plus the AUX mode, toggles and refusals' if mode=='switch'
+                  else '6F/6E kind7 schema5; as schema 4 plus the AUX mode, toggles and refusals' if mode in ('switch','trial_0_4_0')
                   else '6F/6E kind7 schema4; as schema 3 plus the AUX1 and AUX2 gain rows' if mode=='stereo'
                   else '6F/6E kind7 schema3; as schema 2 plus history written/failed/status/entries and pad files played' if mode=='history'
                   else '6F/6E kind7 schema2; recorder/worker/handoff/heap words, chain mask and each pad\'s saved take'),

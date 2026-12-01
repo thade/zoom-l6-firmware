@@ -31,15 +31,34 @@ route(current);
 // ?version= offers that release alone; otherwise the current release for
 // each stock version, so a v1.10 file someone kept still makes the last
 // release made from v1.10.
+// The first recipe is the one the page is about; the others (each a release
+// for another stock version) load if they can and are offered after it.
+async function fetchJson(path) {
+  const r = await fetch(path, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}
 async function loadRecipes() {
-  const index = await (await fetch('recipes/index.json', { cache: 'no-cache' })).json();
+  const index = await fetchJson('recipes/index.json');
   const asked = index.versions.includes(params.get('version')) ? params.get('version') : null;
   const versions = asked ? [asked] : [...new Set([index.current, ...Object.values(index.stock || {})])];
-  recipes = await Promise.all(versions.map(async (v) => (await fetch(`recipes/${v}.json`, { cache: 'no-cache' })).json()));
-  const shown = recipes[0];
-  $('version').textContent = shown.version;
-  $('footHash').textContent = short(shown.image_sha256);
+  const first = await fetchJson(`recipes/${versions[0]}.json`);
+  const others = await Promise.all(versions.slice(1).map((v) => fetchJson(`recipes/${v}.json`).catch(() => null)));
+  recipes = [first, ...others.filter((r) => r && stockVersion(r) !== stockVersion(first))];
+  describe();
   chooserState();
+}
+
+// The text that names Zoom's file follows the recipes offered.
+const zipName = (r) => `L6_v${stockVersion(r)}_E.zip`;
+function describe() {
+  const [first, ...others] = recipes;
+  $('version').textContent = first.version;
+  for (const e of document.querySelectorAll('.want')) e.textContent = stockVersion(first);
+  for (const e of document.querySelectorAll('.wantZip')) e.textContent = zipName(first);
+  $('older').textContent = others.map((r) => ` If you kept Zoom's ${zipName(r)} from an earlier install, you can use it instead. It makes version ${r.version}.`).join('');
+  $('works').textContent = `Zoom's L6 firmware v${[first, ...others].map(stockVersion).join(', or v')}`;
+  $('footHash').textContent = recipes.map((r) => short(r.image_sha256)).join(' or ');
 }
 
 // The current step's numeral is red.
@@ -57,7 +76,11 @@ async function stockFrom(file) {
   if (isZip(bytes)) {
     const entries = await unzip(bytes, (name) => /(^|\/)l6\.bin$/i.test(name));
     const names = Object.keys(entries);
-    for (const name of names) if (choose(recipes, await sha256(entries[name]))) return { bytes: entries[name], label: `${file.name} → ${name}` };
+    const hashes = await Promise.all(names.map((n) => sha256(entries[n])));
+    for (const r of recipes) {   // the page's own recipe first, if the zip holds several L6.BIN
+      const i = hashes.indexOf(r.stock_sha256);
+      if (i >= 0) return { bytes: entries[names[i]], label: `${file.name} → ${names[i]}` };
+    }
     return { bytes: names.length ? entries[names[0]] : bytes, label: names.length ? `${file.name} → ${names[0]}` : file.name };
   }
   return { bytes, label: file.name };

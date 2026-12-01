@@ -8,13 +8,13 @@ choose() picks the recipe by the dropped file's stock hash, as the page does.
 patcher/mixer.js (send to the mixer) against a modelled L6 Editor port and
 card folders (patcher_mixer.mjs), and zip.js on zips of the stock file. Not
 covered: real Web MIDI and folder access, and the page's own DOM code.
-Skipped without Node. Needs L6_STOCK=1.20. No device access.
+Skipped without Node, and under L6_STOCK=1.10 (its release is 0.4.0, made
+from v1.20). No device access.
 """
 import hashlib,json,shutil,subprocess,sys,tempfile
 from pathlib import Path
 import stock_target
 ROOT=Path(__file__).resolve().parents[2]
-stock_target.require_version('1.20')
 STOCK=stock_target.SOURCE
 SCRIPT='''
 import { readFileSync } from 'node:fs';
@@ -48,6 +48,7 @@ def node_build(node,stock,recipe_path,*others):
 def main():
     node=shutil.which('node')
     if not node:print(json.dumps(dict(passed=True,groups=0,skipped='no node'))) ;return
+    if stock_target.VERSION!='1.20':print(json.dumps(dict(passed=True,groups=0,skipped='needs L6_STOCK=1.20')));return
     cases=[]
     shelf=ROOT/'patcher/recipes';index=json.loads((shelf/'index.json').read_text())
     offered={v:shelf/f'{r}.json' for v,r in index['stock'].items()}

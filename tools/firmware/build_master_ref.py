@@ -30,7 +30,8 @@ def build(trial=False,root=ROOT,stereo=False,diag=False,flash=False,link=False,s
     # the v1.10 layout their own linker script gives.
     script=stock.TARGET['linker_script']
     if not (Path(root)/script).exists():
-        stock.require_version('1.10');script=stock.TARGETS['1.10']['linker_script']
+        if stock.VERSION!='1.10':raise FileNotFoundError(f'{script} is missing from {root}: a v{stock.VERSION} build needs it')
+        script=stock.TARGETS['1.10']['linker_script']
     name=(TRIAL if trial else OUTPUT).stem+('-v120' if stock.VERSION=='1.20' else '')+('-stereo' if stereo else '')+('-diag' if diag else '')+('-flash' if flash else '')+('-link' if link else '')+('-stack' if stack else '')+'.elf'
     output=Path(root)/OUTPUT.parent.relative_to(ROOT)/name
     subprocess.run([sys.executable,'-m','ziglang','cc','-target','thumb-freestanding-eabihf',

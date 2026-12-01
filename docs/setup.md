@@ -12,8 +12,9 @@ instead.
   extraction). The compiler comes as a Python package (zig 0.13).
 - A **full clone**: `git clone https://github.com/thade/zoom-l6-firmware.git`,
   then `cd zoom-l6-firmware`. A ZIP download or `--depth 1` clone builds the
-  release but cannot rebuild the earlier experiments (0.1.0 to 0.3.1 build
-  from their tags, and need Zoom's v1.10 as well; see step 3).
+  release but cannot rebuild the earlier experiments, which build from their
+  tags (0.3.1 also builds without one, from the current sources). They also
+  need Zoom's v1.10 (step 3).
 
 ## 2. Python environment
 
@@ -43,20 +44,26 @@ shasum -a 256 Reference/L6_v1.20_E/L6.BIN
 0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60
 ```
 
-The tools refuse any other file. `Reference/` is ignored by git: Zoom's
-firmware is never committed.
+The tools refuse any other file in its place. `Reference/` is ignored by
+git: Zoom's firmware is never committed.
 
 Releases up to 0.3.1 were made from v1.10, which Zoom stopped offering in
 late November 2026 (its link now returns 404). If you have its `L6.BIN`
 (SHA256 `64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb`),
-put it at `Reference/L6_v1.10_E/L6.BIN`. The release check then also
-rebuilds every earlier image, and you can rebuild them yourself (below).
-Nothing else needs it.
+put it at `Reference/L6_v1.10_E/L6.BIN`. In a full clone the release check
+then also rebuilds every earlier image, and you can rebuild them yourself
+(below). The older experiment tools and research suites were written for
+v1.10 and need it too.
 
 The tools choose the stock version with the environment variable
-`L6_STOCK` (`1.10` by default, for the older experiment tools, or `1.20`).
-The release tools set it themselves. To run one release suite by hand, set
-it: `L6_STOCK=1.20 python verify_master_everyday.py`.
+`L6_STOCK`: `1.10` (the default, for the older experiment tools) or `1.20`.
+The release tools set it themselves. To run one release suite by hand, run
+it from `tests/emulation` with the tools on the path and the version set:
+
+```sh
+cd tests/emulation
+L6_STOCK=1.20 PYTHONPATH=../../tools/firmware:../../tools/device python verify_master_everyday.py
+```
 
 ## 4. Build and check the release
 
