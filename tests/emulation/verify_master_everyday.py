@@ -113,7 +113,7 @@ def main():
     if MANIFEST['expected_sha256']:
         shelf=ROOT/'patcher/recipes';committed=json.loads((shelf/f"{MANIFEST['version']}.json").read_text())
         assert committed==recipe,'patcher/recipes is stale: run tools/firmware/build_release.py'
-        assert json.loads((shelf/'index.json').read_text())['current']==MANIFEST['version']
+        assert json.loads((shelf/'index.json').read_text())['stock'][VERSION]==MANIFEST['version']
     passed('the_patcher_recipe_rebuilds_the_image_without_stock_bytes',ops=len(recipe['ops']),
            skeleton_bytes=len(recipes.unb64(recipe['span']['skeleton'])))
     result=dict(passed=True,passed_groups=len(cases),results=cases,trial_sha256=MANIFEST['trial_sha256'])

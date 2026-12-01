@@ -85,7 +85,7 @@ def main():
     for q in sites.values():
         ins=[f'{i.mnemonic} {i.op_str}'.strip() for i in md.disasm(bytes.fromhex(q['patch']),q['site'])]
         assert ins==[f"movw r0, #{q['target']&0xffff:#x}",f"movt r0, #{q['target']>>16:#x}",'blx r0','nop'],ins
-        assert q['target']==NAMES[q['adapter']] and q['decoded_original']==['vldr s0, [r5]','bl #0x2022d63a','vcmp.f32 s0, s16'],q
+        assert q['target']==NAMES[q['adapter']] and q['decoded_original']==['vldr s0, [r5]',f'bl #{S(0x2022d63a):#x}','vcmp.f32 s0, s16'],q
     assert {q['adapter'] for q in PLAN['patches']}>={'sa_ramp','mr_main_receive'} and not any(S(0x20220000)<=q['site']<S(0x2022e000) for q in PLAN['patches'])
     passed('plan_changes_only_the_two_AUX_detector_call_sites_of_the_DSP_code',
            sites=[hex(s) for s in sorted(sites)],routines={q['adapter']:hex(q['target']) for q in sites.values()},

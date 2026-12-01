@@ -28,7 +28,10 @@ STACK_FIELDS=HISTORY_FIELDS+('aux_mode','aux_toggles','aux_refused')+tuple(f'{t}
 PATH_WORDS=16
 STATUS=('ok','revoked','missing','split','io','format','short')
 HANDOFF_STATES=('none','posted','assigned','skipped','failed','lost','superseded')
-HEAP=(0x808e2fe0,0x8095ffd8)
+# The stock heap the worker's state is allocated from, by stock version (the
+# manifest's stock_version; images before 0.4.0 are v1.10 and do not say).
+HEAPS={'1.10':(0x808e2fe0,0x8095ffd8),'1.20':(0x807d0460,0x8084d458)}
+HEAP=HEAPS['1.10']
 PAINTED=7*1024
 def request(token=0):
     if not 0<=token<=127:raise ValueError('token must be 7-bit')
@@ -82,7 +85,8 @@ def validate_samples(rows,manifest):
     for row in rows:
         for n,v in expected.items():
             if row[n]!=v:raise ValueError(f'{n}: observed {row[n]}, expected {v}')
-        if not HEAP[0]<=row['task']<HEAP[1]:raise ValueError('worker task falls outside the native heap')
+        heap=HEAPS[manifest.get('stock_version','1.10')]
+        if not heap[0]<=row['task']<heap[1]:raise ValueError('worker task falls outside the native heap')
         if row['ccr']&0x30000!=0x30000:raise ValueError('instruction/data caches are not both enabled')
         if not 0<row['minimum_free_bytes']<=row['free_bytes']<=0x7d000:raise ValueError('invalid heap observations')
         if not 128<=row['stack_used']<PAINTED:raise ValueError('worker stack measurement out of range')

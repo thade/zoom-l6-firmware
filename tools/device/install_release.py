@@ -7,7 +7,8 @@ Then update the mixer as Zoom's guide describes: with the card in, hold
 PLAY/STOP while pressing POWER until the power indicator lights.
 
   install_release.py                     the built release (release/<version>/)
-  install_release.py --stock             Zoom's v1.10 L6.BIN: back to stock
+  install_release.py --stock             Zoom's v1.20 L6.BIN: back to stock
+  install_release.py --stock 1.10        Zoom's v1.10 L6.BIN, if you kept it
   install_release.py --card /Volumes/X   when the card is not found by itself
 
 What it does, checking each step:
@@ -29,8 +30,8 @@ the anchors and the take histories, so they can stay on the card.
 import argparse,fcntl,hashlib,json,os,shutil,subprocess,sys,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
-STOCK=ROOT/'Reference/L6_v1.10_E/L6.BIN'
-STOCK_SHA='64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb'
+sys.path.insert(0,str(ROOT/'tools/firmware'))
+from stock_target import TARGETS   # Zoom's stock images: path and hash for each version
 PADS=[f'PAD{n}' for n in range(1,5)]
 
 def digest(b):return hashlib.sha256(b).hexdigest()
@@ -90,15 +91,16 @@ def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('--card',type=Path,help='mounted card root (default: the one mounted L6 card)')
     a.add_argument('--release',type=Path,help='release folder (default: the newest under release/)')
-    a.add_argument('--stock',action='store_true',help="install Zoom's v1.10 L6.BIN instead")
+    a.add_argument('--stock',nargs='?',const='1.20',choices=sorted(TARGETS),help="install Zoom's L6.BIN instead (v1.20 unless 1.10 is given)")
     a.add_argument('--backup',type=Path,default=ROOT/'release/backups',help='where card files are backed up')
     a.add_argument('--eject',action='store_true',help='eject the card afterwards (macOS)')
     a.add_argument('--any-image',action='store_true',help='install a folder without a published hash (experiment builds)')
     args=a.parse_args()
     if args.stock:
-        image=STOCK.read_bytes() if STOCK.exists() else fail(f'{STOCK} is missing (docs/setup.md)')
-        if digest(image)!=STOCK_SHA:fail(f'{STOCK} is not Zoom L6 v1.10')
-        anchor=None;label='stock v1.10'
+        stock=ROOT/TARGETS[args.stock]['source']
+        image=stock.read_bytes() if stock.exists() else fail(f'{stock} is missing (docs/setup.md)')
+        if digest(image)!=TARGETS[args.stock]['sha']:fail(f'{stock} is not Zoom L6 v{args.stock}')
+        anchor=None;label=f'stock v{args.stock}'
     else:
         folder=args.release or max((ROOT/'release').glob('[0-9]*.[0-9]*.[0-9]*'),default=None,
                                    key=lambda p:tuple(int(x) for x in p.name.split('.')))

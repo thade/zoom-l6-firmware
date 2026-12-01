@@ -1,8 +1,9 @@
-// Builds a release image from Zoom's own L6 v1.10 L6.BIN and a release
-// recipe (tools/firmware/recipe.py writes recipes; its rebuild() is the
-// reference for build() below). Runs in the browser and in Node; nothing is
-// uploaded. The input must hash to the recipe's stock hash and the result to
-// its published image hash, or nothing is returned.
+// Builds a release image from Zoom's own L6.BIN (v1.20, or v1.10 for the
+// releases made from it) and a release recipe (tools/firmware/recipe.py
+// writes recipes; its rebuild() is the reference for build() below). Runs in
+// the browser and in Node; nothing is uploaded. The input must hash to the
+// recipe's stock hash and the result to its published image hash, or nothing
+// is returned.
 
 export class PatchError extends Error {
   constructor(kind, detail) {
@@ -46,6 +47,18 @@ export function clothe(skeleton, plain) {
   }
   if (c !== skeleton.length) throw new PatchError('recipe', 'skeleton');
   return Uint8Array.from(out);
+}
+
+// The recipe for a stock file: the one whose stock hash it has, or null.
+// recipes are the releases the page offers, one per stock version.
+export function choose(recipes, stockHash) {
+  return recipes.find((r) => r.stock_sha256 === stockHash) || null;
+}
+
+// The stock version a recipe is made from. Recipes up to 0.3.1 were all made
+// from v1.10 and do not say so.
+export function stockVersion(recipe) {
+  return recipe.stock_version || '1.10';
 }
 
 export async function build(stock, recipe) {

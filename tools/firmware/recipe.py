@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Release recipes: what turns Zoom's stock L6 v1.10 L6.BIN into a release
-image, without any of Zoom's bytes. No device access.
+"""Release recipes: what turns Zoom's stock L6.BIN (the version stock_target
+targets) into a release image, without any of Zoom's bytes. No device access.
 
 A release image differs from stock in four ways (plan_simple_capture.py
 reuse_packing, build_simple_trial.py assemble):
@@ -26,6 +26,7 @@ not hash to the recipe's published image hash.
 import base64,hashlib,struct
 from capture_jump_patches import SCATTER
 from build_deployment_probe import CHECKSUM_OFFSET,STOCK_SHA
+from stock_target import VERSION
 
 FORMAT=2            # 1: no DSP edits; readers accept both
 BIAS=0x80000e00
@@ -88,7 +89,7 @@ def operations(stock,image,lo,hi):
 
 def make(stock,image,pack,version):
     """The recipe for image, checked by rebuilding it from stock."""
-    if sha(stock)!=STOCK_SHA:raise ValueError('not the stock L6 v1.10 image')
+    if sha(stock)!=STOCK_SHA:raise ValueError(f'not the stock L6 v{VERSION} image')
     source,_,length,_=SCATTER;lo=source-BIAS;hi=lo+length
     dsp=stock[lo:hi]
     if pack['packed_dsp']!=image[lo:lo+len(pack['packed_dsp'])]:raise ValueError('span does not start with the packed DSP record')
@@ -102,7 +103,10 @@ def make(stock,image,pack,version):
     at=pack['code_source']-source
     if pack['packed_code']!=image[lo+at:lo+at+len(pack['packed_code'])]:raise ValueError('packed code not where planned')
     # Format 1 without DSP edits, so an unchanged release keeps its recipe file.
-    recipe=dict(format=FORMAT if edits else 1,version=version,stock_sha256=STOCK_SHA,image_sha256=sha(image),image_bytes=len(image),
+    # Recipes from v1.20 on name their stock version for the page; those made
+    # from v1.10 (0.2.0-0.3.1) stay byte for byte as published, without it.
+    named=dict(stock_version=VERSION) if VERSION!='1.10' else {}
+    recipe=dict(format=FORMAT if edits else 1,version=version,**named,stock_sha256=STOCK_SHA,image_sha256=sha(image),image_bytes=len(image),
                 checksum=dict(offset=CHECKSUM_OFFSET,sum_from=0x200),
                 span=dict(offset=lo,length=length,fill=0xff,literals_from=lo,skeleton=b64(strip(pack['packed_dsp'],len(dsp))),
                           **(dict(dsp_edits=edits) if edits else {}),code_at=at,code=b64(pack['packed_code'])),

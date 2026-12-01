@@ -1,14 +1,14 @@
 // The patcher page: make the file, then send it to the mixer or copy it to
 // the card. Loaded as a module from index.html (no inline script, so the
 // page's Content Security Policy allows only this site's own code).
-import { build, sha256, PatchError } from './patcher.js';
+import { build, choose, sha256, stockVersion, PatchError } from './patcher.js';
 import { Mixer, MixerError, supported, writeFirmware } from './mixer.js';
 import { isZip, unzip } from './zip.js';
 
 const $ = (id) => document.getElementById(id);
 const short = (h) => h.slice(0, 8) + '…' + h.slice(-7);
 const params = new URLSearchParams(location.search);
-let recipe = null;
+let recipes = null;   // the releases offered: one for each stock version (index.json "stock")
 let url = null;
 let made = null;   // the built image and its hash
 
@@ -28,12 +28,17 @@ function route(r) {
 }
 route(current);
 
-async function loadRecipe() {
+// ?version= offers that release alone; otherwise the current release for
+// each stock version, so a v1.10 file someone kept still makes the last
+// release made from v1.10.
+async function loadRecipes() {
   const index = await (await fetch('recipes/index.json', { cache: 'no-cache' })).json();
-  const version = index.versions.includes(params.get('version')) ? params.get('version') : index.current;
-  recipe = await (await fetch(`recipes/${version}.json`, { cache: 'no-cache' })).json();
-  $('version').textContent = recipe.version;
-  $('footHash').textContent = short(recipe.image_sha256);
+  const asked = index.versions.includes(params.get('version')) ? params.get('version') : null;
+  const versions = asked ? [asked] : [...new Set([index.current, ...Object.values(index.stock || {})])];
+  recipes = await Promise.all(versions.map(async (v) => (await fetch(`recipes/${v}.json`, { cache: 'no-cache' })).json()));
+  const shown = recipes[0];
+  $('version').textContent = shown.version;
+  $('footHash').textContent = short(shown.image_sha256);
   chooserState();
 }
 
@@ -52,14 +57,14 @@ async function stockFrom(file) {
   if (isZip(bytes)) {
     const entries = await unzip(bytes, (name) => /(^|\/)l6\.bin$/i.test(name));
     const names = Object.keys(entries);
-    for (const name of names) if (await sha256(entries[name]) === recipe.stock_sha256) return { bytes: entries[name], label: `${file.name} → ${name}` };
+    for (const name of names) if (choose(recipes, await sha256(entries[name]))) return { bytes: entries[name], label: `${file.name} → ${name}` };
     return { bytes: names.length ? entries[names[0]] : bytes, label: names.length ? `${file.name} → ${names[0]}` : file.name };
   }
   return { bytes, label: file.name };
 }
 
 async function handle(file) {
-  if (!$('accept').checked || !recipe) return;
+  if (!$('accept').checked || !recipes) return;
   $('status').textContent = 'Making the file…';
   show(null);
   made = null;
@@ -72,11 +77,21 @@ async function handle(file) {
     return;
   }
   const { bytes, label } = input;
+  const fingerprint = await sha256(bytes);
+  const recipe = choose(recipes, fingerprint);
+  if (!recipe) {
+    const known = recipes.map((r) => `v${stockVersion(r)} has ${short(r.stock_sha256)}`).join(', ');
+    $('wrongDetail').textContent = `Details: you dropped ${label}, ${bytes.length.toLocaleString()} bytes, fingerprint ${short(fingerprint)}. Zoom's L6 ${known}.`;
+    show('wrong');
+    $('status').textContent = '';
+    return;
+  }
   try {
     const result = await build(bytes, recipe);
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(new Blob([result.image], { type: 'application/octet-stream' }));
     $('download').href = url;
+    $('stockFrom').textContent = `Zoom's L6 firmware v${stockVersion(recipe)}`;
     $('stockHash').textContent = `${label} · ${bytes.length.toLocaleString()} bytes · fingerprint ${short(result.stockHash)}`;
     $('sameLine').textContent = `The ${recipe.version} firmware file, checked`;
     $('imageHash').textContent = 'Matches the published file exactly · SHA-256 ' + result.hash;
@@ -87,24 +102,19 @@ async function handle(file) {
     $('status').textContent = `Done: the ${recipe.version} firmware file is ready. Next, get it onto the card (step 3).`;
     $('install').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
-    if (e instanceof PatchError && e.kind === 'stock') {
-      $('wrongDetail').textContent = `Details: you dropped ${label}, ${bytes.length.toLocaleString()} bytes, fingerprint ${short(e.detail)}. Zoom's L6 v1.10 has fingerprint ${short(recipe.stock_sha256)}.`;
-      show('wrong');
-    } else {
-      $('mismatchDetail').textContent = e instanceof PatchError ? `${e.kind}: ${e.detail}` : String(e && e.message || e);
-      show('mismatch');
-    }
+    $('mismatchDetail').textContent = e instanceof PatchError ? `${e.kind}: ${e.detail}` : String(e && e.message || e);
+    show('mismatch');
     $('status').textContent = '';
   }
 }
 
 // The chooser works once the risks are accepted and the recipe is loaded.
 function chooserState() {
-  const on = $('accept').checked && Boolean(recipe);
+  const on = $('accept').checked && Boolean(recipes);
   $('choose').disabled = !on;
   $('drop').classList.toggle('off', !on);
   $('dropNote').textContent = !$('accept').checked ? 'Tick the box above first. The file stays on your computer.'
-    : recipe ? 'The file stays on your computer.' : 'Loading…';
+    : recipes ? 'The file stays on your computer.' : 'Loading…';
 }
 $('accept').addEventListener('change', () => {
   chooserState();
@@ -193,4 +203,4 @@ $('b4').addEventListener('click', () => step(4, async () => {
   }
 }));
 
-loadRecipe().catch(() => { $('status').textContent = 'This page couldn\'t load the data it needs. Check your internet connection and reload the page.'; });
+loadRecipes().catch(() => { $('status').textContent = 'This page couldn\'t load the data it needs. Check your internet connection and reload the page.'; });

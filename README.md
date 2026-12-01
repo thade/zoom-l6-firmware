@@ -2,8 +2,9 @@
 
 Unofficial replacement firmware for the original **Zoom LiveTrak L6** (not
 the L6max). It lets you overdub using only the mixer, and adds a stereo AUX
-send you can switch on and off. Version **0.3.1**, made from Zoom's own
-firmware **v1.10**.
+send you can switch on and off. Version **0.4.0**, made from Zoom's own
+firmware **v1.20**. It has the same features as 0.3.1, which was made from
+v1.10.
 
 This is independent work, not affiliated with or endorsed by Zoom. Zoom's
 firmware is not included. You download it from Zoom, and the
@@ -43,18 +44,21 @@ new firmware file on your own computer. You can also
 - **Testing has been limited.** These features have been used every day on
   one mixer since 12 October 2026. The stereo send was measured at the AUX
   jacks on 17 October with 0.3.0, and the 0.3.1 file was installed and its
-  switches and a take checked on 15 November. Some situations have only been
-  tested in a software simulation of the mixer, not on a real one (see
-  [Known limitations](#known-limitations)).
+  switches and a take checked on 15 November. 0.4.0 has so far been checked
+  only in a software simulation of the mixer (2 December 2026) and has not
+  been installed on one. Some situations have only been tested in the
+  simulation (see [Known limitations](#known-limitations)).
 
 ## What you need
 
-- A Zoom LiveTrak **L6** (not the L6max) with firmware v1.10, and a microSD
+- A Zoom LiveTrak **L6** (not the L6max), and a microSD
   card that was formatted in the L6.
 - A computer with a web browser. In Chrome or Edge the patcher page can also
   send the file to the mixer for you; in any other browser you copy it to
   the card yourself.
-- Zoom's own v1.10 firmware download (the patcher page links to it).
+- Zoom's own v1.20 firmware download (the patcher page links to it). Zoom
+  no longer offers v1.10. If you kept its zip from an earlier install, the
+  patcher page makes 0.3.1 from it.
 
 To build the file from source instead, see
 [Building and developing](#building-and-developing).
@@ -63,7 +67,7 @@ To build the file from source instead, see
 
 1. **Make the firmware file.** Open the
    [patcher page](https://thade.github.io/zoom-l6-firmware/), download
-   Zoom's v1.10 zip from the link there, and drop the zip on the page. It
+   Zoom's v1.20 zip from the link there, and drop the zip on the page. It
    makes `L6.BIN` on your computer; nothing is uploaded. In Chrome or Edge
    the page can then send the file to the mixer for you: follow its steps,
    then skip to **Update the mixer** below.
@@ -195,8 +199,8 @@ lights, and your computer doesn't see it over USB. The mixer is not broken.
 You can fix it from the card.
 
 1. **Put Zoom's own firmware on the card.** Take the card out, put it in a
-   card reader on your computer, and copy the `L6.BIN` from Zoom's own v1.10
-   zip into the card's top folder, replacing the one there. (You need a card
+   card reader on your computer, and copy the `L6.BIN` from Zoom's own
+   v1.20 zip into the card's top folder, replacing the one there. (You need a card
    reader for this, because a stuck mixer can't show you its card.) Put the
    card back in the mixer.
 2. **Switch the mixer off completely.** Unplug *both* USB cables and take
@@ -229,13 +233,16 @@ The test is written up in
   not been tried.
 - On 0.3.0 and earlier, the AUX 1 + AUX 2 and EFX + PAN holds stop
   responding after 24.9 days of continuous power, until the mixer is
-  restarted. 0.3.1 fixes this. The fix was tested in a software simulation of
-  the mixer; a mixer has not yet been left on that long with 0.3.1.
+  restarted. 0.3.1 and later fix this. The fix was tested in a software
+  simulation of the mixer; a mixer has not yet been left on that long with
+  0.3.1.
+- Zoom's SD card test, new in v1.20 and started from ZOOM L6 Editor, has not
+  been run with 0.4.0 installed.
 
 ## Building and developing
 
 - **[Build from source](docs/setup.md).** macOS or Linux, git and Python 3.12
-  or newer; the build produces `release/0.3.1/L6.BIN`.
+  or newer; the build produces `release/0.4.0/L6.BIN`.
 - **Installer script.** With the mixer's card mounted,
   `python tools/device/install_release.py --eject` copies the built `L6.BIN`
   to it (after backing up the card's existing `L6.BIN` and settings file) and

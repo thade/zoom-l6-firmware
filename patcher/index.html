@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>L6 Overdub Firmware</title>
-<meta name="description" content="Make the unofficial overdub/stereo AUX firmware for the Zoom LiveTrak L6 from Zoom's own v1.10 firmware, in your browser.">
+<meta name="description" content="Make the unofficial overdub/stereo AUX firmware for the Zoom LiveTrak L6 from Zoom's own firmware, in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -124,7 +124,7 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
 <main class="wrap">
   <section class="row hero">
     <h1>Make the firmware file for your Zoom L6.</h1>
-    <p class="lead">This page turns Zoom's own L6 firmware v1.10 into the unofficial overdub / stereo AUX firmware, right here in this browser tab. Nothing is uploaded, and the page contains none of Zoom's firmware.</p>
+    <p class="lead">This page turns Zoom's own L6 firmware into the unofficial overdub / stereo AUX firmware, right here in this browser tab. Nothing is uploaded, and the page contains none of Zoom's firmware.</p>
   </section>
 
   <section class="row what" id="what">
@@ -221,10 +221,10 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
   <section class="row">
     <span class="side num now" id="n1">1</span>
     <div class="body">
-      <h2>Download Zoom's L6 firmware v1.10</h2>
-      <p class="measure">On Zoom's L6 support page, download <strong>L6 Firmware v1.10</strong>. You get <code>L6_v1.10_E.zip</code>; keep it zipped, you don't need to open it.</p>
+      <h2>Download Zoom's L6 firmware v1.20</h2>
+      <p class="measure">On Zoom's L6 support page, download <strong>L6 Firmware</strong> (System Version 1.20). You get <code>L6_v1.20_E.zip</code>. Keep it zipped; you don't need to open it.</p>
       <p><a class="button outline" href="https://zoomcorp.com/en/us/digital-mixer-multi-track-recorders/digital-mixer-recorder/livetrak-l6-final/l6-support/" rel="noopener">Zoom's L6 support page →</a></p>
-      <p class="small">The <strong>LiveTrak L6</strong>, not the L6max: the L6max has its own version 1.10.</p>
+      <p class="small">Download the firmware for the <strong>LiveTrak L6</strong>, not the L6max, which has its own. If you kept Zoom's v1.10 zip from an earlier install, you can use it instead. It makes version 0.3.1, which has the same features.</p>
     </div>
   </section>
 
@@ -245,7 +245,7 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
     <div class="body">
       <h2>Make the file</h2>
       <div class="drop off" id="drop">
-        <p class="big">Drop <code>L6_v1.10_E.zip</code> here</p>
+        <p class="big">Drop <code>L6_v1.20_E.zip</code> here</p>
         <p class="small">or the <code>L6.BIN</code> inside it</p>
         <button class="button solid" id="choose" type="button" disabled>Choose the file</button>
         <input type="file" id="file" accept=".zip,.bin,.BIN" hidden>
@@ -255,19 +255,19 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
 
       <div id="done" hidden>
         <dl class="facts">
-          <div><dt class="label">From</dt><dd><strong>Zoom's L6 firmware v1.10</strong></dd><dd class="v" id="stockHash"></dd></div>
+          <div><dt class="label">From</dt><dd><strong id="stockFrom">Zoom's L6 firmware</strong></dd><dd class="v" id="stockHash"></dd></div>
           <div><dt class="label">Made</dt><dd><strong>On this computer</strong></dd><dd class="v">Nothing uploaded</dd></div>
           <div><dt class="label">Result</dt><dd><strong id="sameLine">The firmware file, checked</strong></dd><dd class="v" id="imageHash"></dd></div>
         </dl>
       </div>
 
       <div class="alert" id="wrong" hidden role="alert">
-        <h2>That isn't Zoom's L6 firmware, version 1.10.</h2>
-        <p>Nothing was made: this page only works from the exact L6 v1.10 file.</p>
+        <h2>That isn't Zoom's L6 firmware v1.20.</h2>
+        <p>Nothing was made. This page works only from Zoom's L6 firmware v1.20, or v1.10 if you kept it.</p>
         <p class="small mono" id="wrongDetail"></p>
         <ul class="list">
-          <li><strong>It's the L6max firmware.</strong> The L6max has its own version 1.10. Download the one for the <strong>LiveTrak L6</strong>.</li>
-          <li><strong>It's a different version</strong>, such as a newer Zoom update. This firmware works only with version 1.10.</li>
+          <li><strong>It's the L6max firmware.</strong> The L6max has its own firmware. Download the one for the <strong>LiveTrak L6</strong>.</li>
+          <li><strong>It's a different version</strong>, such as a newer Zoom update. This page works only with the versions named above.</li>
           <li><strong>The download didn't finish.</strong> Download it again and drop the new file.</li>
         </ul>
       </div>
