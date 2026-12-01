@@ -1,5 +1,5 @@
 {
- "note": "v1.10 address -> [v1.20 address, how found]; written by tools/firmware/stock_map.py, reviewed entries in stock.py MANUAL override this file",
+ "note": "v1.10 address -> [v1.20 address, how found]; written by tools/firmware/stock_map.py, reviewed entries in stock_target.py MANUAL override this file",
  "old_sha256": "64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb",
  "new_sha256": "0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60",
  "files": [
