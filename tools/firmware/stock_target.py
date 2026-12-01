@@ -39,7 +39,9 @@ TARGETS={
     # Instruction bytes the release displaces where they differ between versions.
     stop_cursor='40f6c852',mono_pan_veneer='01230af0b5bd',
     config_low=0x0dc8,
-    ring_frames=240000),        # the recorder's ring per lane (movw/movt at 0x800121ce)
+    ring_frames=240000,         # the recorder's ring per lane (movw/movt at 0x800121ce)
+    ring=0x81429800,            # its fixed base: twelve lanes ending the far zeroed region (stream reader 0x8001903e)
+    card_test=None),            # v1.20's SD card test state byte (none in v1.10)
  '1.20':dict(
     source='Reference/L6_v1.20_E/L6.BIN',
     sha='0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60',
@@ -53,7 +55,14 @@ TARGETS={
     linker_script='tests/fixtures/capture_source_reuse_v120.ld',
     stop_cursor='4df6c852',mono_pan_veneer='01230af045bf',
     config_low=0xddc8,
-    ring_frames=288000),        # 6 s at 48 kHz (0x8001257e); v1.10 had 5 s
+    ring_frames=288000,         # 6 s at 48 kHz (0x8001257e); v1.10 had 5 s
+    ring=0x81235800,            # twelve 6 s lanes, ending the far zeroed region at 0x81f64800 (0x800193ee)
+    # The SD card test state, new in v1.20: 1 or 2 while a quick or full test
+    # runs (set at 0x80009f9a), 0xff once start-up is done (0x80008518, which
+    # start-up reaches from 0x8001b652) or a test ends (0x800084d8). The
+    # UI record request (0x80036488) refuses while it is 0, 1 or 2; the play
+    # request and RecPlayCtl's callbacks also read it (through 0x80008508).
+    card_test=0x800e2f0c),
 }
 TARGET=TARGETS[VERSION]
 SOURCE=ROOT/TARGET['source']
@@ -119,6 +128,12 @@ def F(offset):
 
 def require_version(version):
     if VERSION!=version:raise SystemExit(f'this needs stock v{version}: run it with L6_STOCK={version} (now {VERSION})')
+
+def after_startup(uc):
+    """Stock RAM as start-up leaves it, where an emulation rig that loads only
+    MAIN (no scatter, no start-up) would otherwise see a state that refuses
+    takes: v1.20's SD card test state byte, set to 0xff (no test running)."""
+    if TARGET['card_test'] is not None:uc.mem_write(TARGET['card_test'],b'\xff')
 
 class lazy:
     """A value made when first used. The emulation rigs the release checks

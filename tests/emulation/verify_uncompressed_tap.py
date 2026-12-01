@@ -17,9 +17,9 @@ from verify_scheduling_boundaries import stop
 B=S(0x20010a48)
 MIX=B+0x33b8
 STAGING=B+0x1610
-# The modelled ring: twelve lanes of the stock capacity inside the mapped
-# 0x81000000 megabytes (v1.20's lanes are 6 s, v1.10's 5 s).
-RING=0x81429800 if TARGET['ring_frames']==240000 else 0x81029800
+# The stock ring: twelve lanes at a fixed base the stream reader names
+# (v1.10 0x81429800, 5 s lanes; v1.20 0x81235800, 6 s lanes).
+RING=TARGET['ring']
 STRIDE=TARGET['ring_frames']*4
 
 def packed(values):return struct.pack('<%df'%len(values),*values)
