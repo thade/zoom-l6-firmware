@@ -19,6 +19,12 @@ installed on 15 November 2026, and the holds and a take passed after
 start-up. The fix itself has been checked in emulation only; the check on a
 mixer needs 25 days of power and is due from 10 December 2026.
 
+**0.4.0** ([experiment 44](../experiments/44-release/README.md)) is 0.3.1
+made from Zoom's v1.20. Zoom replaced v1.10 with v1.20 in late November 2026
+and removed the v1.10 download, so 0.3.1 could no longer be made by anyone
+without that file. 0.4.0 was built and checked in emulation on 2 December
+2026 and has not been installed on a mixer yet.
+
 Recovery from an image that hangs at startup was shown on 16 October 2026
 ([experiment 18](../experiments/18-recovery-hang/README.md)): the bootloader
 runs the PLAY/STOP update before the firmware starts.
@@ -98,6 +104,7 @@ Open work: [future work](future-work.md). The detailed log up to 0.1.0 is in
 | 41 | [Linked AUX limiters](../experiments/41-linked-limiters/README.md) | Installed 17 October; passed on the jacks; release 0.3.0 |
 | 42 | [Task stack headroom](../experiments/42-stack-headroom/README.md) | Built 17 October; not installed |
 | 43 | [Release 0.3.1: holds after weeks of power](../experiments/43-release/README.md) | Installed 15 November; holds and a take passed; this is 0.3.1 |
+| 44 | [Release 0.4.0: made from Zoom's v1.20](../experiments/44-release/README.md) | Built 2 December; checked in emulation; not installed |
 
 ## Checks
 

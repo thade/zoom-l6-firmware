@@ -3,8 +3,9 @@ Zoom L6 firmware v1.20: what moves for the release (2 December 2026)
 
 Zoom published L6 System Version 1.20 on its L6 support page in late
 November 2026 and removed v1.10. This note compares the two stock images
-for porting the release (0.3.1, built from v1.10). It is static reading
-only. Nothing here was emulated or run on the mixer.
+for porting the release (0.3.1, built from v1.10) to 0.4.0
+(experiments/44-release). Sections 0-6 are static reading; section 7 says
+what the port's emulation runs showed. Nothing here ran on the mixer.
 
 0. Availability
 https://zoomcorp.com/documents/3581/L6_v1.10_E.zip returns 404 since the
@@ -121,11 +122,34 @@ good static evidence that CONFIG+0x30d..0x310 are still unused. It is not
 the emulated save and reload that section 2 of aux_switch_findings.txt
 did for v1.10.
 
-7. Not yet checked
-- Whether the SD test or the INPUT 5 fix changed behaviour that the hooks
-  depend on (the recorder, Main's receive path, the pad assignment). The
-  code around each site matches, but callees can differ.
-- The emulation suites. tests/emulation embeds about 1,390 distinct
-  v1.10 addresses, and the release suites import the research suites
-  that hold most of them.
-- Anything on the mixer.
+7. What the emulation runs found (2 December 2026)
+The release suites run v1.20's own instructions with the release code
+(tools/firmware/verify_release.py). Porting their rigs showed these v1.20
+changes, none of which touches a release site:
+- The recorder's ring: 288,000 frames per lane (6 s; v1.10 240,000) set at
+  0x8001257e, at the fixed base 0x81235800 (v1.10 0x81429800), so the
+  twelve lanes still end the far zeroed region (0x81f64800). The stream
+  reader (0x80019594) addresses its second block with lsl #10 where v1.10
+  had lsl #9.
+- An SD card test state byte at 0x800e2f0c: 0xff once start-up is done
+  (0x80008518) and after a test (0x800084d8), 1 or 2 during a quick or full
+  test (0x80009f9a). The panel's record and play requests (0x80036488,
+  0x800363e8) now call 0x80008508 first and refuse while the byte is 0, 1
+  or 2; RecPlayCtl's callbacks read it too. So a take cannot start during a
+  card test, before the release's admission hook is reached.
+- The byte sits just before v1.10's 0x801f5f0c table, which is therefore at
+  0x800e2f0d (shift -0x112fff, not -0x113000). The record target byte the
+  release reads (0x801f5f00 -> 0x800e2f00) is before it and keeps -0x113000.
+- RecPlayCtl has one more request (0x8004ccd8, posting 0x8004cfd1) before
+  RecStart's. RecStart's and RecStop's requests are at 0x8004cd20 and
+  0x8004cd60 and post 0x8004d061 and 0x8004d101, as v1.10's posted
+  0x8004b9a1 and 0x8004ba41.
+The address map (tools/firmware/stock_v120_map.json, written by
+tools/firmware/stock_map.py) covers every address the release path names;
+the entries it could not settle are reviewed by hand in
+tools/firmware/stock_target.py (MANUAL), with a reason for each.
+
+8. Not yet checked
+- Anything on the mixer (experiments/44-release lists the checks).
+- What the card test itself does to the card and whether the release's
+  file work (history, anchors) can overlap it.

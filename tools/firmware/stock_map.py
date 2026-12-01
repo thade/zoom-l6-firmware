@@ -173,9 +173,14 @@ def literals():
                 if (p:=find(name)) and p not in files:stack.append(p)
     for s in SOURCES:
         p=ROOT/s;files|=set(p.glob('*.[chS]')) if p.is_dir() else {p}
+    # The version table and the map's own tools hold v1.20 addresses; the
+    # sources write each address AT(v1.10, v1.20). Only v1.10 values are keys.
+    files-={ROOT/'tools/firmware'/n for n in ('stock_target.py','stock_map.py','map_stock_versions.py')}
+    files-={ROOT/'src/capture/master/stock_target.h',ROOT/'tests/fixtures/capture_source_reuse_v120.ld'}
     found={}
     for f in sorted(files):
-        for x in LITERAL.findall(f.read_text()):
+        text=re.sub(r'AT\(\s*(0x[0-9a-fA-F]+u?)\s*,\s*0x[0-9a-fA-F]+u?\s*\)',r'\1',f.read_text())
+        for x in LITERAL.findall(text):
             v=int(x,16)
             if 0x80001000<=v<0x82000000 or 0x20000000<=v<0x20240000:found.setdefault(v,set()).add(str(f.relative_to(ROOT)))
     return found,sorted(str(f.relative_to(ROOT)) for f in files)
