@@ -7,7 +7,7 @@ catalogue, reload, assignment, settings save/load and startup code execute.
 Probed files, WAV validation of the queued call, pad play/stop and the
 assignment queue are recorded models. No device or card access.
 """
-from stock_target import S
+from stock_target import S,TARGET
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE,UC_HOOK_MEM_WRITE
 from unicorn import arm_const as A
@@ -461,9 +461,25 @@ def main():
     # Storage packets wait (bounded, once per stuck probe) for an open probe.
     r=MasterRig();r.set('file_open',1);r.main_receive(0,0,0x34,0)
     assert r.delays==500 and r.field('main_timed_out')==1;r.main_receive(0,0,0x35,0);assert r.delays==0
-    r.set('file_open',0);r.main_receive(2,0,0xa2,0);assert r.delays==0 and r.field('main_timed_out')==0
-    assert r.field('revoked')==3 and r.field('revoke_packet')==0x200a2
-    passed('storage_packets_revoke_and_wait_boundedly_for_an_open_probe')
+    usb_stop,usb_start=TARGET['usb_events']
+    r.set('file_open',0);r.main_receive(2,0,usb_stop,0);assert r.delays==0 and r.field('main_timed_out')==0
+    assert r.field('revoked')==3 and r.field('revoke_packet')==0x20000|usb_stop
+    r.main_receive(2,0,usb_start,0);assert r.field('revoked')==4
+    # MIDI clock starting or stopping is not a storage change (v1.20 moved
+    # the USB codes onto v1.10's numbers above these).
+    for code in TARGET['midi_clock_events']:r.main_receive(2,3,code,0)
+    assert r.field('revoked')==4 and r.field('revoke_packet')==0x20000|usb_start
+    passed('storage_packets_revoke_and_wait_boundedly_for_an_open_probe',usb_events=[hex(c) for c in TARGET['usb_events']])
+
+    # Zoom's card test (v1.20) holds the worker's file work like a recording.
+    if TARGET['card_test']:
+        r=MasterRig();r.take()
+        for state,busy in ((1,True),(2,True),(0,False)):
+            r.m.uc.mem_write(TARGET['card_test'],bytes([state]))
+            if busy:assert all(r.step()==10 for _ in range(3)) and not r.probes,state
+        r.m.uc.mem_write(TARGET['card_test'],b'\xff');r.settle()
+        assert r.probes==[MASTER,FOLDER+'\\MASTER_01.WAV'],r.probes
+        passed('the_worker_waits_while_the_card_test_runs')
 
     # ---- Take history ----
     # The play hook at the stock pad start records the saved path of each pad

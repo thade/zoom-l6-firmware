@@ -278,7 +278,10 @@ static void handoff(MasterRef *g,uint32_t serial) {
  * file lists when a pad recording finishes). The stock filesystem locks have
  * no priority inheritance, so a priority-1 holder could stall the recorder's
  * file work. */
-static int recorder_busy(const MasterRef *g) {return LD(&g->stock_recording) || REC_STATE || RECORDER_BUSY;}
+/* The card is the recorder's: while it records, plays or finalizes, and on
+ * v1.20 while Zoom's card test runs (a timing measurement on the recorder's
+ * writer), the worker's file work waits. */
+static int recorder_busy(const MasterRef *g) {return LD(&g->stock_recording) || REC_STATE || RECORDER_BUSY || CARD_TESTING();}
 /* Main: the switches are refused while any recording runs or finalizes. */
 KEEP int panel_recording(void) {return REC_STATE==1u || RECORDER_BUSY;}
 
@@ -324,7 +327,7 @@ KEEP int32_t mr_main_receive(uint32_t *packet) {
     panel_restore();   /* ends a due switch LED show on any event */
     uint32_t storage=(packet[0]==0 && packet[2]>=0x32 && packet[2]<=0x35) ||
         (packet[0]==1 && packet[1]==0 && packet[2]<=5) ||
-        (packet[0]==2 && (packet[2]==0xa2 || packet[2]==0xa3));
+        (packet[0]==2 && (packet[2]==USB_STOP_EVENT || packet[2]==USB_START_EVENT));
     if(storage) {
         /* Paired with the worker: either it sees this revocation before its
          * next file call, or we see file_open and wait for its probe. */

@@ -11,7 +11,7 @@ Build: `python tools/firmware/build_release.py` (the `release` mode of
 `build_master_trial.py`). On 2 December 2026 it gave:
 
 ```text
-ddf7a916ebfe03500c907a17ad153dd644261f55009dc2b9e1380c208f64383a  L6.BIN
+dc1d9d9fb7d3e01467326e9fe18f70d84fe0f3d03f721dc198159f29d606e763  L6.BIN
 ```
 
 The diagnostic build `build_master_trial.py trial_0_4_0` adds the status
@@ -51,11 +51,21 @@ was in INPUT 6 R at power-on. Comparing the two images
   picks one with `-DL6_STOCK`. The Python tools and the emulation rigs
   translate their v1.10 addresses through a reviewed map
   (`tools/firmware/stock_target.py`, `stock_v120_map.json`).
+- Main's category 2 event codes from 0x37 up moved by 2. The delayed USB
+  stop and start that File Transfer Mode arms are 0xa4/0xa5 in v1.20, and
+  its 0xa2/0xa3 mean MIDI clock detected and lost. The release counts the
+  USB pair as storage changes, so its test uses both versions' codes
+  (`USB_STOP_EVENT`, `USB_START_EVENT` in `stock.h`). A review found this
+  on 2 December 2026; the address map could not, since the codes are not
+  addresses.
+- The worker treats Zoom's card test like a recording. While the test
+  runs, history, anchors and probes wait, because the test measures the
+  card's speed through the recorder's own writer.
 - Two displaced instructions differ. The stop cursor setter now loads
   `#0xddc8`, the low half of v1.20's settings block, and the mono pan
   veneer's branch has a different target.
 - The added code goes into the same place in v1.20's DSP source span: code
-  at 0x800aae88, globals at 0x800b2200, 9,192 bytes to spare.
+  at 0x800aae88, globals at 0x800b2200, 9,077 bytes to spare.
 - The current sources built for v1.10 give the 0.3.1 image byte for byte
   (`build_master_trial.py tree_0_3_1`). The port therefore changed only stock
   addresses and layout.
@@ -67,9 +77,15 @@ All in emulation, against Zoom's v1.20 image:
 - `verify_master_everyday.py` (3 groups): the image has the fifteen sites
   and the two limiter call sites; the original reset and scatter loader
   expand it; the patcher recipe rebuilds it.
-- `verify_master_ref.py everyday` (27 groups): take chain, history, anchors
+- `verify_master_ref.py everyday` (28 groups): take chain, history, anchors
   and the chain switch, with v1.20's own recorder, catalogue, reload,
-  assignment, settings save and start-up code.
+  assignment, settings save and start-up code. Main's storage packets use
+  v1.20's codes, MIDI clock packets change nothing, and the worker waits
+  while the card test runs.
+- `verify_bootloader.py` (4 groups, needs the private flash backup): the
+  mixer's own bootloader, executed in emulation, accepts the 0.4.0 image and
+  rejects a damaged copy, and after a hanging image or a power cut during
+  an update, PLAY/STOP and Zoom's v1.20 restore the mixer.
 - `verify_stereo_aux_hooks.py everyday` (6 groups), `verify_long_uptime.py`
   (7 groups), `verify_aux_limiter.py` (6 groups, v1.20's DSP code) and
   `verify_patcher.py` (3 groups).
@@ -105,8 +121,12 @@ the date and what each step showed.
 8. **Zoom's card test.** Run the quick test from ZOOM L6 Editor with the
    chain on, then record a take. The test should give the same result as on
    Zoom's own v1.20 firmware, and the take should join the chain. Afterwards
-   check that no stray `MASTER.TMP` or `HISTORY.TMP` is left on the card.
-9. **INPUT 5/6.** Start the mixer with a cable in INPUT 6 R only. INPUT 5 can
+   check that no stray `MASTER.TMP` or `HISTORY.TMP` is left on the card and
+   that `A:\Work` is gone.
+9. **MIDI clock during a take.** Start recording, then start MIDI clock into
+   the L6 from a DAW or sequencer, stop it, and stop recording. The take
+   still joins the chain and gets its `HISTORY.TXT`.
+10. **INPUT 5/6.** Start the mixer with a cable in INPUT 6 R only. INPUT 5 can
    still be used in mono (Zoom's v1.20 fix).
 
 Optionally, install `trial_0_4_0` first and read the status twice at idle and

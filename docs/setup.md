@@ -86,7 +86,7 @@ Both write `release/0.4.0/`: `L6.BIN`, `SHA256SUMS`, `manifest.json` and
 reproducible. On 2 December 2026 it gave:
 
 ```text
-ddf7a916ebfe03500c907a17ad153dd644261f55009dc2b9e1380c208f64383a  L6.BIN
+dc1d9d9fb7d3e01467326e9fe18f70d84fe0f3d03f721dc198159f29d606e763  L6.BIN
 ```
 
 0.4.0 is not pinned yet, because it has not been installed on a mixer. Until

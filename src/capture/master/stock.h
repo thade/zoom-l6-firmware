@@ -23,4 +23,20 @@
 #define AUX_MODE ((volatile uint8_t *)(CONFIG+0x30du))     /* A5 5A: stereo AUX */
 #define CHAIN_MODE ((volatile uint8_t *)(CONFIG+0x30fu))   /* C3 3C: take chain on */
 #define CONFIG_PATH(p) ((const volatile uint16_t *)(CONFIG+0x798u+(p)*0x20au))   /* saved pad paths */
+
+/* Main's category 2 codes for the delayed USB stop and start that the
+ * Editor's File Transfer Mode arms. v1.20 inserted two codes below them, so
+ * they moved by 2; its 0xa2/0xa3 are MIDI clock detected and lost. */
+#define USB_STOP_EVENT AT(0xa2u,0xa4u)
+#define USB_START_EVENT AT(0xa3u,0xa5u)
+
+/* v1.20's SD card test, started from ZOOM L6 Editor: its own task writes 12
+ * files under A:\Work through the stock recorder's writer while this byte is
+ * 1 (quick) or 2 (full); 0xff when no test runs, 0 while the Editor's test
+ * page is open. v1.10 has no test. */
+#if L6_STOCK==120
+#define CARD_TESTING() ((uint8_t)(B8(0x800e2f0cu)-1u)<2u)
+#else
+#define CARD_TESTING() 0
+#endif
 #endif

@@ -62,7 +62,7 @@ MAIN ends (0x800b82ec), so the source-reuse layout carries over shifted by
 
 Packed with the stock compressor, the v1.20 DSP record is 0x8d51 bytes
 (v1.10: 0x8d4c). With the 0.4.0 code (built for v1.20, its two DSP call
-sites patched) 9,192 bytes are left before the span end; 0.3.1 leaves 9,181
+sites patched) 9,077 bytes are left before the span end; 0.3.1 leaves 9,181
 on v1.10.
 
 4. The DSP code
@@ -150,7 +150,43 @@ tools/firmware/stock_map.py) covers every address the release path names;
 the entries it could not settle are reviewed by hand in
 tools/firmware/stock_target.py (MANUAL), with a reason for each.
 
-8. Not yet checked
+8. Main's event codes (found in review, 2 December 2026)
+v1.20 inserted two category 2 codes, 0x37 and 0x38 (both handled by the
+card test's function 0x8000a378), so every category 2 code from 0x37 moved
+by 2: Main's bound is 0xa6 (0x8002c8c6; v1.10 0xa4 at 0x8002c516) and each
+dispatch table entry n of v1.10 is entry n+2 of v1.20. Two pairs matter to
+the release:
+- The delayed USB stop and start that the Editor's File Transfer Mode arms
+  (posted as 2,4,code by 0x8004b138 and 0x8004b158): 0xa2/0xa3 in v1.10,
+  0xa4/0xa5 in v1.20.
+- MIDI clock detected and lost (posted as 2,3,code at 0x8002f66c and
+  0x8002f65e, every 500 ms poll): 0xa0/0xa1 in v1.10, 0xa2/0xa3 in v1.20.
+The release counts the USB pair as storage changes. Testing v1.10's
+numbers on v1.20 would have counted MIDI clock starting or stopping as a
+storage change (a take recorded while a sequencer starts would be refused)
+and missed the Editor's File Transfer Mode. stock.h names the pair
+(USB_STOP_EVENT, USB_START_EVENT, AT(v1.10, v1.20)), and the take-chain
+suite feeds both pairs. Category 0 (0x32-0x35) and category 1 did not
+change. The address map could not catch this: the code values are
+immediates, not addresses.
+
+9. The card test (static reading, 2 December 2026)
+The test runs on its own task, "PerformanceTest" (entry 0x800348d8,
+created at start-up by 0x80035258, priority 0, raised to 11 while it runs).
+It deletes and recreates A:\Work\PerformanceTest, opens 12 files
+NN_cccc.DAT with the stock OPEN, puts their handles in the recorder's lane
+words (0x8066bcdc) and queues writes to the stock recorder's writer task,
+so the card writes run as in a recording. The quick test stops after 30 s;
+the full test sizes its files from the card's free space. At the end it
+closes the files, clears the lane words, deletes A:\Work and posts
+(1,5,0x1e) to Main, which is not a storage change by the release's rule.
+There is no remount and no raw sector access. During a test the recorder's
+state byte and busy word stay 0, so the release would not otherwise wait:
+from 0.4.0 the worker also treats the test state byte 1 or 2 as busy
+(stock.h CARD_TESTING), so history, anchors and probes wait for the test
+to end. A take cannot start during a test (section 7).
+
+10. Not yet checked
 - Anything on the mixer (experiments/44-release lists the checks).
-- What the card test itself does to the card and whether the release's
-  file work (history, anchors) can overlap it.
+- The full card test's file sizes in detail, and the test's pass
+  thresholds.

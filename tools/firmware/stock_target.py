@@ -41,6 +41,8 @@ TARGETS={
     config_low=0x0dc8,
     ring_frames=240000,         # the recorder's ring per lane (movw/movt at 0x800121ce)
     ring=0x81429800,            # its fixed base: twelve lanes ending the far zeroed region (stream reader 0x8001903e)
+    usb_events=(0xa2,0xa3),     # Main category 2: the delayed USB stop and start (File Transfer Mode)
+    midi_clock_events=(0xa0,0xa1),   # Main category 2: MIDI clock detected and lost
     card_test=None),            # v1.20's SD card test state byte (none in v1.10)
  '1.20':dict(
     source='Reference/L6_v1.20_E/L6.BIN',
@@ -57,6 +59,9 @@ TARGETS={
     config_low=0xddc8,
     ring_frames=288000,         # 6 s at 48 kHz (0x8001257e); v1.10 had 5 s
     ring=0x81235800,            # twelve 6 s lanes, ending the far zeroed region at 0x81f64800 (0x800193ee)
+    # v1.20 inserted two category 2 codes (0x37, 0x38: the card test), so
+    # every code from 0x37 moved by 2 (Main's bound 0xa4 -> 0xa6).
+    usb_events=(0xa4,0xa5),midi_clock_events=(0xa2,0xa3),
     # The SD card test state, new in v1.20: 1 or 2 while a quick or full test
     # runs (set at 0x80009f9a), 0xff once start-up is done (0x80008518, which
     # start-up reaches from 0x8001b652) or a test ends (0x800084d8). The
