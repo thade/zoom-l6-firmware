@@ -3,12 +3,11 @@
 [Release 0.3.1](../43-release/README.md) made from Zoom's L6 firmware v1.20
 instead of v1.10. The features are the same. Everyday build.
 
-**Built and checked in emulation on 2 December 2026. Not yet installed on a
-mixer.** It becomes release 0.4.0 once the checks below pass on the mixer and
-its hash is pinned.
+**Installed 3 December 2026; the checks on the mixer passed. This is
+release 0.4.0.**
 
 Build: `python tools/firmware/build_release.py` (the `release` mode of
-`build_master_trial.py`). On 2 December 2026 it gave:
+`build_master_trial.py`, pinned to the `v0.4.0` tag):
 
 ```text
 dc1d9d9fb7d3e01467326e9fe18f70d84fe0f3d03f721dc198159f29d606e763  L6.BIN
@@ -92,48 +91,43 @@ All in emulation, against Zoom's v1.20 image:
 - Against v1.10, with the v1.10 file present: every earlier installed image
   rebuilds byte for byte, and the current sources give 0.3.1.
 
-Nothing has run on a mixer.
+## Results (3 December 2026)
 
-## On the mixer
+Installed over 0.3.1 with `install_release.py --any-image --eject` through
+File Transfer Mode (`l6_transfer_mode.py`), then the PLAY/STOP update. The
+card's previous `L6.BIN` was the 0.3.1 image. Each step below passed.
 
-Install with `python tools/device/install_release.py --any-image --eject`
-(0.4.0 has no published hash yet), then update with PLAY/STOP + POWER. Note
-the date and what each step showed.
+1. **Start-up.** The mixer started and worked as a mixer. ZOOM L6 Editor
+   2.1.0 showed Device Version 1.20. Editor 2.0.0 refused to connect ("App
+   version is too old"), so v1.20, and 0.4.0 with it, needs Editor 2.1.0.
+2. **Both holds.** EFX + PAN and AUX 1 + AUX 2 each gave both patterns.
+3. **A take onto pad 1.** Pad 1 played the take a few seconds after it
+   stopped. Its `HISTORY.TXT` read `END 0`.
+4. **Overdub.** A second take with pad 1 playing: afterwards pad 1 played it
+   and pad 2 the first. Its `HISTORY.TXT` named the first take.
+5. **Anchors and restart.** `SOUND_PAD/PAD1`–`PAD4` each held the
+   38,912-byte `MASTER.WAV`. After switching off and on, pads 1 and 2 still
+   played the two takes.
+6. **Stereo send.** A channel panned hard left was heard on AUX 1 and panned
+   hard right on AUX 2. The limiter run of experiment 41 was not repeated.
+7. **File Transfer Mode.** `PAD3`'s `MASTER.WAV` was removed while the card
+   was mounted. Within 15 s of leaving the mode it was back, byte for byte.
+   This is the path the event-code fix above concerns. The mode was entered
+   and left with `l6_transfer_mode.py`, which sends the Editor's messages,
+   not with the Editor's button.
+8. **Zoom's card test.** SD Card Quick Test in Editor 2.1.0 gave "Result:
+   Pass". A take recorded after it joined the chain. Afterwards the card had
+   no `A:\Work` folder and no `.TMP` file. The full test was not run, and the
+   quick test was not run on Zoom's own v1.20 for comparison.
+9. **MIDI clock during a take.** During a 24 s take, `l6_midi_clock.py`
+   sent MIDI Start, 8 s of clock and Stop to the L6's USB MIDI I/O port.
+   The take joined the chain and got its `HISTORY.TXT`.
+10. **INPUT 5/6** was not checked (no cable at hand). It is Zoom's own fix,
+    and the release does not touch it.
 
-1. **Start-up.** The mixer starts and works as a mixer. ZOOM L6 Editor shows
-   the system version.
-2. **Both holds.** EFX + PAN, then AUX 1 + AUX 2, each held for 1.5 s, twice.
-   Each shows its blink or steady pattern for 2 seconds.
-3. **A take onto pad 1.** With the chain on, record a take of at least
-   10 s. A few seconds after stopping, pad 1 plays it, and its folder has a
-   `HISTORY.TXT` with no entries.
-4. **Overdub.** Record a second take while pad 1 plays. Afterwards pad 1
-   plays the new take, pad 2 the first, and the new take's `HISTORY.TXT`
-   names the first.
-5. **Anchors and restart.** `SOUND_PAD/PAD1`–`PAD4` each hold the 0.1 s
-   `MASTER.WAV`. Switch off and on; pads 1 and 2 still play the two takes.
-6. **Stereo send.** Switch to stereo and pan a channel hard left, then hard
-   right. It is heard on AUX 1, then on AUX 2. Optionally repeat
-   experiment 41's limiter run with `tools/device/l6_aux_limiter_test.py`.
-7. **File Transfer Mode.** Enter and leave it from ZOOM L6 Editor. A pad
-   folder's `MASTER.WAV` deleted while in it comes back a few seconds after
-   leaving.
-8. **Zoom's card test.** Run the quick test from ZOOM L6 Editor with the
-   chain on, then record a take. The test should give the same result as on
-   Zoom's own v1.20 firmware, and the take should join the chain. Afterwards
-   check that no stray `MASTER.TMP` or `HISTORY.TMP` is left on the card and
-   that `A:\Work` is gone.
-9. **MIDI clock during a take.** Start recording, then start MIDI clock into
-   the L6 from a DAW or sequencer, stop it, and stop recording. The take
-   still joins the chain and gets its `HISTORY.TXT`.
-10. **INPUT 5/6.** Start the mixer with a cable in INPUT 6 R only. INPUT 5 can
-   still be used in mono (Zoom's v1.20 fix).
+The diagnostic build `trial_0_4_0` was not installed.
 
-Optionally, install `trial_0_4_0` first and read the status twice at idle and
-once after a take with `tools/device/l6_padref_probe.py`.
+## Still to do
 
-When these pass, add the image hash to `MODES['release']` in
-`build_master_trial.py` and run `build_release.py`. That writes
-`patcher/recipes/0.4.0.json` and makes 0.4.0 current for v1.20 in
-`patcher/recipes/index.json`. Publish the patcher only after that, because its
-page already asks for the v1.20 zip.
+- Zoom's full card test with 0.4.0 installed.
+- Experiment 41's limiter measurement on 0.4.0.

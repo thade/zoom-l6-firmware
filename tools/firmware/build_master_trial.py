@@ -7,8 +7,9 @@ to the commit or tag its image was built from (24-26, 28-30, 32-41 and 43
 were installed, 37 and 39 being diagnostic builds; 27 and 31 were prepared
 and superseded before installation). Modes up to 0.3.1 use Zoom's v1.10;
 `release` (0.4.0) and `trial_0_4_0` use v1.20 (the `stock` key; the builder
-runs itself again with L6_STOCK set to match). `release` builds the current
-sources until its image is installed and pinned.
+runs itself again with L6_STOCK set to match). `release` is pinned to
+v0.4.0; a new release builds the current sources until its image is
+installed and pinned.
 
 reference    (24) pad 1 plays the last take's master
 chain        (25) pads 1-4 play the last four takes, newest on pad 1
@@ -31,7 +32,7 @@ release_0_3_0 (41) version 0.3.0: 40 with the two AUX output limiters linked in 
 stack_diag   (42) diagnostic: the release with the status query and the task stack headroom (schema 8)
 release_0_3_1 (43) version 0.3.1: 41 with the switch holds staying armed past 24.9 days of uptime
 tree_0_3_1   (43) the current sources built for v1.10: must give the 0.3.1 image
-release      (44) version 0.4.0: 0.3.1 made from Zoom's v1.20 (default)
+release      (44) version 0.4.0: 0.3.1 made from Zoom's v1.20, pinned to v0.4.0 (default)
 trial_0_4_0  (44) diagnostic: 0.4.0 with the status query
 
 Writes the trial image and the anchor file: a short silent 48 kHz stereo
@@ -137,9 +138,12 @@ MODES=dict(
                     minimum=True,history=True,stereo=True,switch=True,chain_switch=True,anchors=True,link=True,version='0.3.1',
                     sha='39273f1dc1b190fed18f29d7a0500906bd437161e331257f711b02d250a3fa4a'),
     # Release 0.4.0: 0.3.1 made from Zoom's v1.20 (stock_target.py), the
-    # same features; built from the current sources until installed and pinned.
-    release=dict(experiment=44,out=ROOT/D/'44_release',image='release',stock='1.20',pads=4,trial=False,
-                 minimum=True,history=True,stereo=True,switch=True,chain_switch=True,anchors=True,link=True,version='0.4.0'),
+    # same features; installed 3 December 2026 and checked on the mixer.
+    # Pinned to the v0.4.0 tag; without git history it builds from the
+    # working tree instead, held to the same published hash.
+    release=dict(experiment=44,out=ROOT/D/'44_release',image='release',stock='1.20',pin='v0.4.0',tree_fallback=True,pads=4,trial=False,
+                 minimum=True,history=True,stereo=True,switch=True,chain_switch=True,anchors=True,link=True,version='0.4.0',
+                 sha='dc1d9d9fb7d3e01467326e9fe18f70d84fe0f3d03f721dc198159f29d606e763'),
     # Diagnostic: 0.4.0 with the status query, for checking the port on the
     # mixer.
     trial_0_4_0=dict(experiment=44,out=ROOT/D/'44_trial',image='trial',stock='1.20',pads=4,minimum=True,

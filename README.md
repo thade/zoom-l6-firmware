@@ -46,10 +46,13 @@ new firmware file on your own computer. You can also
 - **Testing has been limited.** These features have been used every day on
   one mixer since 12 October 2026. The stereo send was measured at the AUX
   jacks on 17 October with 0.3.0, and the 0.3.1 file was installed and its
-  switches and a take checked on 15 November. 0.4.0 has so far been checked
-  only in a software simulation of the mixer (2 December 2026) and has not
-  been installed on one. Some situations have only been tested in the
-  simulation (see [Known limitations](#known-limitations)).
+  switches and a take checked on 15 November. 0.4.0 was installed on
+  3 December; its switches, takes, overdubs, history, pad anchors, stereo
+  send, File Transfer Mode, Zoom's quick card test and MIDI clock during a
+  take were checked
+  ([experiment 44](experiments/44-release/README.md)). Some situations
+  have only been tested in a software simulation of the mixer (see
+  [Known limitations](#known-limitations)).
 
 ## What you need
 
@@ -76,7 +79,9 @@ To build the file from source instead, see
 2. **Copy `L6.BIN` to the card** (if the page didn't do it for you). Either
    put the card in a card reader, or connect the mixer by USB and click
    **File Transfer Mode** in ZOOM L6 Editor (Zoom's free app; File Transfer
-   Mode makes the card appear on your computer as a drive). Copy `L6.BIN`
+   Mode makes the card appear on your computer as a drive). With 0.4.0, as
+   with Zoom's v1.20, the Editor must be version 2.1.0 or later; older ones
+   refuse to connect. Copy `L6.BIN`
    to the card's top folder, next to `RECORDER` and `SOUND_PAD`, replacing
    any `L6.BIN` already there. Then eject the card.
 3. **Update the mixer.** Power it from its USB port (batteries may not be
@@ -238,8 +243,8 @@ The test is written up in
   restarted. 0.3.1 and later fix this. The fix was tested in a software
   simulation of the mixer; a mixer has not yet been left on that long with
   0.3.1.
-- Zoom's SD card test, new in v1.20 and started from ZOOM L6 Editor, has not
-  been run with 0.4.0 installed.
+- Zoom's SD card test, new in v1.20: the quick test passed with 0.4.0
+  installed. The full test, which can take hours, has not been run.
 
 ## Building and developing
 
@@ -248,8 +253,7 @@ The test is written up in
 - **Installer script.** With the mixer's card mounted,
   `python tools/device/install_release.py --eject` copies the built `L6.BIN`
   to it (after backing up the card's existing `L6.BIN` and settings file) and
-  ejects the card. Until 0.4.0 has been checked on a mixer and its hash
-  published, it needs `--any-image` as well. `--stock` installs Zoom's own `L6.BIN` instead (for going
+  ejects the card. `--stock` installs Zoom's own `L6.BIN` instead (for going
   back, or for recovery with `--card /Volumes/<card>`). On Linux, or with
   several cards mounted, add `--card <card folder>`; `--eject` is macOS only.
 - [How it works](docs/architecture.md)

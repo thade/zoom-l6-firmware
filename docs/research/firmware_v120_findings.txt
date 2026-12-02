@@ -186,7 +186,14 @@ from 0.4.0 the worker also treats the test state byte 1 or 2 as busy
 (stock.h CARD_TESTING), so history, anchors and probes wait for the test
 to end. A take cannot start during a test (section 7).
 
-10. Not yet checked
-- Anything on the mixer (experiments/44-release lists the checks).
-- The full card test's file sizes in detail, and the test's pass
-  thresholds.
+10. On the mixer (3 December 2026)
+0.4.0 passed the checks in experiments/44-release, among them the two
+this note's sections 8 and 9 concern: a pad anchor removed during File
+Transfer Mode came back after leaving it, the quick card test passed and
+left no A:\Work, and MIDI clock started and stopped during a take did not
+keep it off the chain. Zoom's v1.20 refuses ZOOM L6 Editor 2.0.0 ("App
+version is too old"); Editor 2.1.0 shows Device Version 1.20.
+
+11. Not yet checked
+- The full card test with 0.4.0 installed, its file sizes in detail and
+  the test's pass thresholds.

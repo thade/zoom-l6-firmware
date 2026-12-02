@@ -83,15 +83,12 @@ python tools/firmware/build_release.py
 
 Both write `release/0.4.0/`: `L6.BIN`, `SHA256SUMS`, `manifest.json` and
 `recipe.json` (the same release for the browser patcher). The build is
-reproducible. On 2 December 2026 it gave:
+reproducible: the build stops if the image differs from its published
+hash:
 
 ```text
 dc1d9d9fb7d3e01467326e9fe18f70d84fe0f3d03f721dc198159f29d606e763  L6.BIN
 ```
-
-0.4.0 is not pinned yet, because it has not been installed on a mixer. Until
-it is, the build does not check this hash and does not update the patcher's
-recipes, and `install_release.py` needs `--any-image` to install it.
 
 Then [install](../README.md#install).
 
