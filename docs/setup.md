@@ -12,8 +12,10 @@ instead.
   extraction). The compiler comes as a Python package (zig 0.13).
 - A **full clone**: `git clone https://github.com/thade/zoom-l6-firmware.git`,
   then `cd zoom-l6-firmware`. A ZIP download or `--depth 1` clone builds the
-  release but cannot rebuild the earlier experiments the checks compare
-  against (0.1.0, 0.2.0 and 0.3.0 build from the `v0.1.0`, `v0.2.0` and `v0.3.0` tags).
+  release but cannot rebuild the earlier experiments, which build from the
+  commits or tags they were made from (0.3.1 also builds without its tag,
+  from the current sources). They also
+  need Zoom's v1.10 (step 3).
 
 ## 2. Python environment
 
@@ -25,26 +27,34 @@ source .venv/bin/activate
 python -m pip install -r requirements-research.txt
 ```
 
-## 3. Zoom's v1.10 firmware
+## 3. Zoom's v1.20 firmware
 
-Download **L6 v1.10** from Zoom's
+Download **L6 System Version 1.20** from Zoom's
 [L6 support page](https://zoomcorp.com/en/us/digital-mixer-multi-track-recorders/digital-mixer-recorder/livetrak-l6-final/l6-support/)
-(the LiveTrak **L6**, not the L6max, which has its own v1.10). In October
-2026 the file was `L6_v1.10_E.zip` (2,901,772 bytes, SHA256
-`a02888a0d03f06d314e5625c14866f5c5f0e32ea778406751d50ee6848a72f1c`), at
-https://zoomcorp.com/documents/3581/L6_v1.10_E.zip. Unzip it and copy
-`L6_v1.10_E/L6.BIN` to `Reference/L6_v1.10_E/L6.BIN`, then check it:
+(the LiveTrak **L6**, not the L6max, which has its own firmware). On
+2 December 2026 the file was `L6_v1.20_E.zip` (2,958,823 bytes, SHA256
+`35991545a07b41266c83c5e75b32764c2e0526e20dd2aecd0ed563e26630b827`), at
+https://zoomcorp.com/documents/3581/L6_v1.20_E.zip. Unzip it and copy
+`L6_v1.20_E/L6.BIN` to `Reference/L6_v1.20_E/L6.BIN`, then check it:
 
 ```sh
-shasum -a 256 Reference/L6_v1.10_E/L6.BIN
+shasum -a 256 Reference/L6_v1.20_E/L6.BIN
 ```
 
 ```text
-64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb
+0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60
 ```
 
-The tools refuse any other file. `Reference/` is ignored by git: Zoom's
-firmware is never committed.
+The tools refuse any other file in its place. `Reference/` is ignored by
+git: Zoom's firmware is never committed.
+
+Releases up to 0.3.1 were made from v1.10, which Zoom stopped offering in
+late November 2026 (its link now returns 404). If you have its `L6.BIN`
+(SHA256 `64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb`),
+put it at `Reference/L6_v1.10_E/L6.BIN`. In a full clone the release check
+then also rebuilds most earlier images, and you can rebuild them yourself
+(below). The older experiment tools and research suites were written for
+v1.10 and need it too.
 
 ## 4. Build and check the release
 
@@ -53,20 +63,33 @@ python tools/firmware/verify_release.py
 ```
 
 This builds the emulator fixtures, builds the release, and runs its offline
-checks (a few minutes). It prints the release folder and image hash. The
-image alone:
+checks against v1.20 (a few minutes). With the v1.10 file present it also
+checks that the images of experiments 26 to 36, 38, 40, 41 and 43 rebuild
+and that the current sources built for v1.10 still give the 0.3.1 image. It
+prints the release folder and image hash. The image alone:
 
 ```sh
 python tools/firmware/build_release.py
 ```
 
-Both write `release/0.3.1/`: `L6.BIN`, `SHA256SUMS`, `manifest.json` and
-`recipe.json` (the same release for the browser patcher).
-The 0.3.1 image is reproducible: the build stops if the image differs from
-its published hash:
+Both write `release/0.4.0/`: `L6.BIN`, `SHA256SUMS`, `manifest.json` and
+`recipe.json` (the same release for the browser patcher). The build is
+reproducible. It stops if the image differs from its published hash, which
+is:
 
 ```text
-39273f1dc1b190fed18f29d7a0500906bd437161e331257f711b02d250a3fa4a  L6.BIN
+dc1d9d9fb7d3e01467326e9fe18f70d84fe0f3d03f721dc198159f29d606e763  L6.BIN
+```
+
+The tools choose the stock version with the environment variable
+`L6_STOCK`: `1.10` (the default, for the older experiment tools) or `1.20`.
+The release tools set it themselves. To run one release suite by hand after
+the release check has built the fixtures once, run it from `tests/emulation`
+with the tools on the path and the version set:
+
+```sh
+cd tests/emulation
+L6_STOCK=1.20 PYTHONPATH=../../tools/firmware:../../tools/device python verify_master_everyday.py
 ```
 
 Then [install](../README.md#install).
@@ -76,7 +99,7 @@ Then [install](../README.md#install).
 `tools/firmware/build_master_trial.py <mode>` rebuilds any installed
 experiment image from 24 on, byte for byte, from the commit it was built from
 (modes are listed in its docstring); `deployment/` holds the output and is
-ignored by git. The experiment READMEs in `experiments/` describe each one.
+ignored by git. Every image up to 0.3.1 needs Zoom's v1.10 (step 3). The experiment READMEs in `experiments/` describe each one.
 
 ## Full research regression
 

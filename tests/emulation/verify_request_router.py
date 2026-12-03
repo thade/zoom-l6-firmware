@@ -4,6 +4,7 @@
 Scopes and queue identity sidecars are supplied by this serialized adapter.
 They are not discovered task-local storage or installed stock message changes.
 """
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE
 from unicorn.arm_const import UC_ARM_REG_PC
@@ -16,8 +17,8 @@ from verify_pad_protocol import ROOT,IMAGE
 
 ROUTER=0x2201a000
 REQUESTS=0x2201a100
-MORE={0x80035030:'emulator_accept_start_hook',0x8004b718:'emulator_submit_stop_hook',
-      0x8004b708:'emulator_start_sent_hook',0x8004b74a:'emulator_stop_sent_hook'}
+MORE={S(0x80035030):'emulator_accept_start_hook',S(0x8004b718):'emulator_submit_stop_hook',
+      S(0x8004b708):'emulator_start_sent_hook',S(0x8004b74a):'emulator_stop_sent_hook'}
 
 class RequestRig(BridgeRig):
     def __init__(self,count=32):
@@ -27,7 +28,7 @@ class RequestRig(BridgeRig):
         for address,name in MORE.items():
             self.m.uc.hook_add(UC_HOOK_CODE,
                 lambda uc,a,s,u,name=name:uc.reg_write(UC_ARM_REG_PC,self.syms[name]),begin=address,end=address)
-        self.m.hooks[0x800483f8]=self.send
+        self.m.hooks[S(0x800483f8)]=self.send
     def rr(self,name,q,*args):return self.m.invoke(self.syms['rr_'+name],[ROUTER,q,*args])
     def begin(self):
         q=self.next_request;self.next_request+=0x80
@@ -41,8 +42,8 @@ class RequestRig(BridgeRig):
     def request(self,ui=0,busy=0,reject=False):
         q=self.begin();self.current=q;assert self.scope(q)==0
         request_setup(self.m,ui,busy)
-        if reject:self.m.hooks[0x80006290]=lambda a:1
-        self.m.invoke(0x80034f40,[0xffffffff])
+        if reject:self.m.hooks[S(0x80006290)]=lambda a:1
+        self.m.invoke(S(0x80034f40),[0xffffffff])
         assert self.scope(0)==0;assert self.rr('finish_request',q)==0
         self.current=0;return q
     def dispatch(self):
@@ -51,8 +52,8 @@ class RequestRig(BridgeRig):
         kind=struct.unpack_from('<I',msg)[0]
         # The body checkpoints are original windows; unrelated file setup/UI
         # remain fixtures. Exact request identity comes from the queue sidecar.
-        if kind==0x8004b9a1:self.admit()
-        elif kind==0x8004ba41:self.stop()
+        if kind==S(0x8004b9a1):self.admit()
+        elif kind==S(0x8004ba41):self.stop()
         else:raise AssertionError(hex(kind))
         assert self.scope(0,1)==0;assert self.rr('complete',q)==0
         return q

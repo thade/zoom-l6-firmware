@@ -5,6 +5,7 @@ Decode every halfword in stock MAIN's code/data prefix and copied DSP. Search
 initialized bytes too. Indirect/derived consumers and the bootloader are not
 proved absent. Nothing is edited and no firmware image is created.
 """
+from stock_target import require_version
 import hashlib,json,struct
 from capstone import Cs,CS_ARCH_ARM,CS_MODE_THUMB,CS_MODE_MCLASS
 from capstone.arm import ARM_OP_IMM,ARM_OP_MEM,ARM_REG_PC
@@ -31,6 +32,7 @@ def inside(address):return any(a<=address<b for a,b in INTERVALS)
 def overlap(address,size):return any(address<b and address+size>a for a,b in INTERVALS)
 
 def audit():
+    require_version('1.10')   # research on v1.10: its addresses and bytes are v1.10's
     stock=SOURCE.read_bytes();assert hashlib.sha256(stock).hexdigest()==STOCK_SHA
     main=(0x80001000,stock[0x200:0xb5ce4]);initialized=[]
     for table in range(0x800a68dc,0x800a695c,16):

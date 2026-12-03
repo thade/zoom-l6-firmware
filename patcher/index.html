@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>L6 Overdub Firmware</title>
-<meta name="description" content="Make the unofficial overdub/stereo AUX firmware for the Zoom LiveTrak L6 from Zoom's own v1.10 firmware, in your browser.">
+<meta name="description" content="Make the unofficial overdub/stereo AUX firmware for the Zoom LiveTrak L6 from Zoom's own firmware, in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -116,7 +116,7 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
 <body>
 <header>
   <div class="wrap">
-    <span class="brand">L6 Overdub/Stereo AUX <span id="version">…</span></span>
+    <span class="brand">L6 Overdub/Stereo AUX <span id="version">0.4.0</span></span>
     <nav><a href="https://github.com/thade/zoom-l6-firmware"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source</a></nav>
   </div>
 </header>
@@ -124,7 +124,7 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
 <main class="wrap">
   <section class="row hero">
     <h1>Make the firmware file for your Zoom L6.</h1>
-    <p class="lead">This page turns Zoom's own L6 firmware v1.10 into the unofficial overdub / stereo AUX firmware, right here in this browser tab. Nothing is uploaded, and the page contains none of Zoom's firmware.</p>
+    <p class="lead">This page turns Zoom's own L6 firmware into the unofficial overdub / stereo AUX firmware, right here in this browser tab. Nothing is uploaded, and the page contains none of Zoom's firmware.</p>
   </section>
 
   <section class="row what" id="what">
@@ -221,10 +221,11 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
   <section class="row">
     <span class="side num now" id="n1">1</span>
     <div class="body">
-      <h2>Download Zoom's L6 firmware v1.10</h2>
-      <p class="measure">On Zoom's L6 support page, download <strong>L6 Firmware v1.10</strong>. You get <code>L6_v1.10_E.zip</code>; keep it zipped, you don't need to open it.</p>
-      <p><a class="button outline" href="https://zoomcorp.com/en/us/digital-mixer-multi-track-recorders/digital-mixer-recorder/livetrak-l6-final/l6-support/" rel="noopener">Zoom's L6 support page →</a></p>
-      <p class="small">The <strong>LiveTrak L6</strong>, not the L6max: the L6max has its own version 1.10.</p>
+      <h2>Download Zoom's L6 firmware v<span class="want">1.20</span></h2>
+      <p class="measure" id="get">On Zoom's L6 support page, download <strong>L6 Firmware</strong> version <span class="want">1.20</span>. You get <code class="wantZip">L6_v1.20_E.zip</code>. Keep it zipped; you don't need to open it.</p>
+      <p class="measure" id="kept" hidden>Zoom no longer offers v<span class="want">1.10</span>, so this version needs a copy you kept, <code class="wantZip">L6_v1.10_E.zip</code> or the <code>L6.BIN</code> inside it. To make the current release from Zoom's v<span class="offered">1.20</span>, open <a href="./">the main patcher page</a>.</p>
+      <p id="getLink"><a class="button outline" href="https://zoomcorp.com/en/us/digital-mixer-multi-track-recorders/digital-mixer-recorder/livetrak-l6-final/l6-support/" rel="noopener">Zoom's L6 support page →</a></p>
+      <p class="small">Download the firmware for the <strong>LiveTrak L6</strong>, not the L6max, which has its own.<span id="older"></span></p>
     </div>
   </section>
 
@@ -245,7 +246,7 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
     <div class="body">
       <h2>Make the file</h2>
       <div class="drop off" id="drop">
-        <p class="big">Drop <code>L6_v1.10_E.zip</code> here</p>
+        <p class="big">Drop <code class="wantZip">L6_v1.20_E.zip</code> here</p>
         <p class="small">or the <code>L6.BIN</code> inside it</p>
         <button class="button solid" id="choose" type="button" disabled>Choose the file</button>
         <input type="file" id="file" accept=".zip,.bin,.BIN" hidden>
@@ -255,21 +256,27 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
 
       <div id="done" hidden>
         <dl class="facts">
-          <div><dt class="label">From</dt><dd><strong>Zoom's L6 firmware v1.10</strong></dd><dd class="v" id="stockHash"></dd></div>
+          <div><dt class="label">From</dt><dd><strong id="stockFrom">Zoom's L6 firmware</strong></dd><dd class="v" id="stockHash"></dd></div>
           <div><dt class="label">Made</dt><dd><strong>On this computer</strong></dd><dd class="v">Nothing uploaded</dd></div>
           <div><dt class="label">Result</dt><dd><strong id="sameLine">The firmware file, checked</strong></dd><dd class="v" id="imageHash"></dd></div>
         </dl>
       </div>
 
       <div class="alert" id="wrong" hidden role="alert">
-        <h2>That isn't Zoom's L6 firmware, version 1.10.</h2>
-        <p>Nothing was made: this page only works from the exact L6 v1.10 file.</p>
+        <h2>This page can't use that file.</h2>
+        <p>Nothing was made. This page works only from <span id="works">Zoom's L6 firmware v1.20, or v1.10</span>.</p>
+        <p id="wrongCurrent" hidden>To make the current release from Zoom's v<span class="offered">1.20</span>, open <a href="./">the main patcher page</a>.</p>
         <p class="small mono" id="wrongDetail"></p>
         <ul class="list">
-          <li><strong>It's the L6max firmware.</strong> The L6max has its own version 1.10. Download the one for the <strong>LiveTrak L6</strong>.</li>
-          <li><strong>It's a different version</strong>, such as a newer Zoom update. This firmware works only with version 1.10.</li>
+          <li><strong>It's the L6max firmware.</strong> The L6max has its own firmware. Download the one for the <strong>LiveTrak L6</strong>.</li>
+          <li><strong>It's a different version</strong>, such as a newer Zoom update. This page works only with the versions named above.</li>
           <li><strong>The download didn't finish.</strong> Download it again and drop the new file.</li>
         </ul>
+      </div>
+
+      <div class="alert" id="patched" hidden role="alert">
+        <h2>That file is already the overdub firmware, version <span id="patchedVersion"></span>.</h2>
+        <p>Nothing was made. This page makes the firmware from Zoom's own file, so drop the zip from step 1 instead.</p>
       </div>
 
       <div class="alert" id="mismatch" hidden role="alert">
@@ -307,7 +314,7 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
           <p class="small" style="margin-top: 8px">The firmware file: 3,756,544 bytes (about 3.8 MB).</p>
         </div>
         <ol class="list" style="margin-top: 14px">
-          <li>Get the card onto your computer: either take the microSD card out of the mixer and put it in a card reader, or leave it in, connect the mixer by USB, and click <strong>File Transfer Mode</strong> in ZOOM L6 Editor (Zoom's free app). Either way the card appears as a drive.</li>
+          <li>Get the card onto your computer: either take the microSD card out of the mixer and put it in a card reader, or leave it in, connect the mixer by USB, and click <strong>File Transfer Mode</strong> in ZOOM L6 Editor (Zoom's free app). With firmware v1.20 use Editor 2.1.0, because 2.0.0 refuses to connect. Either way the card appears as a drive.</li>
           <li>Copy <code>L6.BIN</code> to the top folder of the card, replacing any <code>L6.BIN</code> already there.</li>
           <li>Eject the card properly before taking it out (or before leaving File Transfer Mode).</li>
         </ol>
@@ -362,7 +369,7 @@ footer .wrap { padding-top: 20px; padding-bottom: 36px; display: grid; grid-temp
 <footer>
   <div class="wrap">
     <span>Independent work, not affiliated with or endorsed by Zoom. Zoom, LiveTrak and L6 are trademarks of Zoom Corporation.</span>
-    <span>This page's code is MIT licensed. It can only ever make one file: the published firmware, fingerprint <span class="mono" id="footHash">…</span>.</span>
+    <span>This page's code is MIT licensed. It makes only the published firmware, with the fingerprint <span class="mono" id="footHash">dc1d9d9f…606e763</span>.</span>
   </div>
 </footer>
 

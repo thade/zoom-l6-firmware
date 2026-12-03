@@ -4,6 +4,7 @@
 Actual stock gain/copy/ring windows execute. Hook invocation and scheduling are
 explicit fixtures; coherent emulator memory is not a device cache/fence proof.
 """
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE
 from capstone import Cs,CS_ARCH_ARM,CS_MODE_THUMB,CS_MODE_MCLASS
@@ -24,7 +25,7 @@ class ExchangeRig(HistoryRig):
         self.observe()
         assert self.xcall('exchange_init',SLOTS,count,OBS)==0
     def xcall(self,name,*args):return self.m.invoke(self.syms[name],[P,*args])
-    def observe(self,cursor=None,callback=0x2022a791,copy_state=0,selected=0):
+    def observe(self,cursor=None,callback=S(0x2022a791),copy_state=0,selected=0):
         self.m.uc.mem_write(OBS,struct.pack('<5I',self.cursor if cursor is None else cursor,
             self.capacity,callback,copy_state,selected))
     def key(self,value):self.m.uc.mem_write(KEY,struct.pack('<Q',value))
@@ -102,7 +103,7 @@ def main():
 
     for change in ('callback','copy_disabled','cursor_jump','capacity'):
         r=ExchangeRig();assert r.block()==0
-        r.observe(callback=0x80010961 if change=='callback' else 0x2022a791,
+        r.observe(callback=S(0x80010961) if change=='callback' else S(0x2022a791),
                   copy_state=2 if change=='copy_disabled' else 0,
                   cursor=128 if change=='cursor_jump' else None)
         if change=='capacity':put32(r.m,OBS+4,512)
@@ -137,21 +138,21 @@ def main():
 
     # Resolve at the real stock selector's return, before delayed start work.
     r=ExchangeRig();assert r.block()==0
-    selected=r.m.invoke(0x80018f10,[])
+    selected=r.m.invoke(S(0x80018f10),[])
     status,start=r.resolve(selected);assert (status,start)==(0,64)
     for _ in range(4):assert r.block()==0
     assert r.cursor==selected and r.sequence==320
     # Deliberately demonstrates why re-resolving a cached modulo cursor is wrong.
     assert r.resolve(selected)==(0,320) and start==64
-    stop=r.m.invoke(0x80002460,[])
+    stop=r.m.invoke(S(0x80002460),[])
     assert r.resolve(stop)==(0,320)
     passed('original_start_and_stop_cursors_resolve_at_event_time_and_cached_cursor_alias_is_demonstrated',
            obligation='Resolve synchronously at event capture; delayed modulo cursors cannot identify their original lap')
 
     r=ExchangeRig(count=4,capacity=240000)
     for _ in range(4):assert r.block()==0
-    r.m.uc.mem_write(0x80570c14,b'\1')
-    selected=r.m.invoke(0x80018f10,[]) # 0.5-second branch clamped to 256 available.
+    r.m.uc.mem_write(S(0x80570c14),b'\1')
+    selected=r.m.invoke(S(0x80018f10),[]) # 0.5-second branch clamped to 256 available.
     assert selected==0 and r.resolve(selected)==(0,0)
     assert r.resolve(239936)[0]==17 # Before the exchange's initial observation.
     passed('stock_history_selector_maps_available_retained_audio_and_rejects_before_origin')

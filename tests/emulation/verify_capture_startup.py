@@ -4,6 +4,7 @@
 Stock boot/scheduler control flow and scatter helpers execute. Board setup,
 task creation, heap backing and scheduling are fixtures. No storage release.
 """
+from stock_target import S,lazy
 import hashlib,json,struct,sys
 from unicorn import UC_HOOK_CODE,UC_HOOK_MEM_WRITE,UC_PROT_NONE
 from unicorn import arm_const as A
@@ -17,9 +18,9 @@ from plan_capture_startup import ELF,SPECS,plan,make_patch
 from capture_jump_patches import BIAS,symbols
 from plan_capture_packing import packing,DECOMPRESS,ZERO,SCATTER
 
-P=packing(ELF);N=symbols(ELF)
-PATCHES=[make_patch(IMAGE,s,N[s['adapter']]) for s in SPECS]
-MAN=0x80961de0;WORKER=0x80962680;TOP=0x2021fff0
+P=lazy(packing,ELF);N=lazy(symbols,ELF)
+PATCHES=lazy(lambda:[make_patch(IMAGE,s,N[s['adapter']]) for s in SPECS])
+MAN=S(0x80961de0);WORKER=S(0x80962680);TOP=S(0x2021fff0)
 REGS=[getattr(A,'UC_ARM_REG_R'+str(i)) for i in range(13)]
 FP=[getattr(A,'UC_ARM_REG_S'+str(i)) for i in range(32)]
 STATUS=[A.UC_ARM_REG_SP,A.UC_ARM_REG_LR,A.UC_ARM_REG_APSR,A.UC_ARM_REG_FPSCR]
@@ -29,11 +30,11 @@ class Boot(StartupRig):
         P,N=pack,names
         code_start=P['jumps']['candidate_code_start']
         super().__init__(fail,real_scheduler=True)
-        m=self.m;m.uc.mem_map(0x20210000,0x10000);m.stack=TOP
+        m=self.m;m.uc.mem_map(S(0x20210000),0x10000);m.stack=TOP
         # Make the unrelated historical overlay inaccessible. Load the capture
         # code from packed source with the original decoder, not ELF PT_LOAD.
         m.uc.mem_protect(0x10000000,0x10000,UC_PROT_NONE)
-        m.uc.mem_write(0x80960078,b'\xa5'*(0x26c8-0x78))
+        m.uc.mem_write(S(0x80960078),b'\xa5'*(0x26c8-0x78))
         m.uc.mem_write(code_start,b'\xa5'*len(P['code']))
         edit_memory(m.uc,P)
         j=P['jumps']
@@ -43,20 +44,20 @@ class Boot(StartupRig):
             for p in patches:m.uc.mem_write(p['site'],bytes.fromhex(p['patch']))
         self.optional_calls=0;self.optional_args=[];self.observed_init=None
         self.minimum_sp=TOP;self.c_stack=[];self.writes=[]
-        original=m.hooks[0x80076c60]
+        original=m.hooks[S(0x80076c60)]
         def create(a):
             if a[0]!=N['native_worker_entry']:return original(a)
             self.optional_calls+=1;self.optional_args.append(tuple(a[:6]))
             assert len(self.tasks)==36 and self.word(SCHEDULER)==0
-            assert self.word(0x801f9060)!=0
+            assert self.word(S(0x801f9060))!=0
             assert bytes(m.uc.mem_read(a[1],10))==b'L6Overdub\0'
             assert (a[2],a[3],a[4],a[5])==(4096,WORKER,1,WORKER+4)
             assert m.uc.reg_read(A.UC_ARM_REG_SP)%8==0
             if optional!='missing_handle':put32(m,a[5],0x7f00)
             return {'success':1,'missing_handle':1,'zero':0,'negative':0xffffffff}[optional]
-        m.hooks[0x80076c60]=create
+        m.hooks[S(0x80076c60)]=create
         def observe(uc,a,n,u):self.observed_init=uc.reg_read(A.UC_ARM_REG_R0)
-        m.uc.hook_add(UC_HOOK_CODE,observe,begin=0x80067a84,end=0x80067a84)
+        m.uc.hook_add(UC_HOOK_CODE,observe,begin=S(0x80067a84),end=S(0x80067a84))
         # Trace SP only around the added adapters and compiled code. Original
         # task/driver execution has separate bounds; no physical stack claim.
         def trace(uc,a,n,u):
@@ -65,17 +66,17 @@ class Boot(StartupRig):
                 self.c_stack.append(uc.reg_read(A.UC_ARM_REG_SP))
         m.uc.hook_add(UC_HOOK_CODE,trace,begin=code_start,end=code_start+len(P['code'])-1)
         def writes(uc,access,address,size,value,u):self.writes.append((address,size))
-        m.uc.hook_add(UC_HOOK_MEM_WRITE,writes,begin=0x80960078,end=0x80bb93ff)
+        m.uc.hook_add(UC_HOOK_MEM_WRITE,writes,begin=S(0x80960078),end=S(0x80bb93ff))
         # Any accidental public-file work is a hard failure, not a modeled
         # synchronous success. No storage provider is established at startup.
         def forbidden(a):raise AssertionError('startup touched a public file API')
-        for fn in (0x8005ffe8,0x80060620,0x800622b0,0x8005c1f8,0x8005ef40):m.hooks[fn]=forbidden
+        for fn in (S(0x8005ffe8),S(0x80060620),S(0x800622b0),S(0x8005c1f8),S(0x8005ef40)):m.hooks[fn]=forbidden
 
     def guard(self):
-        assert bytes(self.m.uc.mem_read(0x80960078,8))==b'\xa5'*8
-        assert bytes(self.m.uc.mem_read(0x809626c0,8))==b'\xa5'*8
+        assert bytes(self.m.uc.mem_read(S(0x80960078),8))==b'\xa5'*8
+        assert bytes(self.m.uc.mem_read(S(0x809626c0),8))==b'\xa5'*8
         for a,n in self.writes:
-            assert (0x80960080<=a and a+n<=0x809600e0) or (MAN<=a and a+n<=WORKER+64),(hex(a),n)
+            assert (S(0x80960080)<=a and a+n<=S(0x809600e0)) or (MAN<=a and a+n<=WORKER+64),(hex(a),n)
 
 def run_raw(r,start,end):
     m=r.m;h=m.uc.hook_add(UC_HOOK_CODE,lambda uc,a,n,u:stop(m),begin=end,end=end)
@@ -92,11 +93,11 @@ def seed(r,flags,misalign):
     # physical lazy stacking and early-board FPU enablement are not proved.
     put32(r.m,N['startup_status'],2)
     u.reg_write(A.UC_ARM_REG_SP,TOP)
-    run_raw(r,N['startup_idle_hook'],0x800745ec)
+    run_raw(r,N['startup_idle_hook'],S(0x800745ec))
     for i,x in enumerate(REGS):u.reg_write(x,0x12340000+i*0x101)
     for i,x in enumerate(FP):u.reg_write(x,0x3f000000+i*123)
     u.reg_write(A.UC_ARM_REG_SP,TOP+misalign)
-    u.reg_write(A.UC_ARM_REG_LR,0x20001001)
+    u.reg_write(A.UC_ARM_REG_LR,S(0x20001001))
     u.reg_write(A.UC_ARM_REG_APSR,(flags<<28)|0x080f0000)
     u.reg_write(A.UC_ARM_REG_FPSCR,0x01400000)
 
@@ -110,7 +111,7 @@ def main():
             try:make_patch(stock,s,target)
             except ValueError:pass
             else:raise AssertionError('invalid startup patch accepted')
-    assert p['packing']['globals']==[0x80960080,0x809600e0]
+    assert p['packing']['globals']==[S(0x80960080),S(0x809600e0)]
     passed('byte_gated_complete_startup_instructions_and_packed_source_budget',spare_bytes=p['packing']['spare_bytes'])
 
     hashes,helpers=scatter_startup(True,pack=P)
@@ -127,7 +128,7 @@ def main():
                 states=[]
                 for patched in (False,True):
                     r=Boot(patched=patched);seed(r,flags,alignment)
-                    if site==0x80067a84:put32(r.m,N['startup_status'],0)
+                    if site==S(0x80067a84):put32(r.m,N['startup_status'],0)
                     states.append(run_raw(r,site,end));r.guard()
                 assert states[0]==states[1],(hex(site),flags,alignment)
                 comparisons+=1
@@ -139,8 +140,8 @@ def main():
     assert r.optional_calls==1 and r.word(WORKER+8)==4
     assert r.word(WORKER)==MAN and r.word(WORKER+4)==0x7f00
     assert bytes(r.m.uc.mem_read(WORKER+24,20))==struct.pack('<5I',4096,1,4,1,25)
-    assert bytes(r.m.uc.mem_read(MAN+44,40))==struct.pack('<10I',0x809600e0,0x809607a0,
-        0x809607c0,0x809608c0,0x80960960,0x80960da0,0x80962720,4096,1,r.word(0x801f8f38))
+    assert bytes(r.m.uc.mem_read(MAN+44,40))==struct.pack('<10I',S(0x809600e0),S(0x809607a0),
+        S(0x809607c0),S(0x809608c0),S(0x80960960),S(0x80960da0),S(0x80962720),4096,1,r.word(S(0x801f8f38)))
     assert r.word(N['bridge_gateway_readers'])==0x80000000
     assert r.word(N['ct_active'])==0 and r.word(N['emulator_bridge_current'])==0
     assert all(a%8==0 for a in r.c_stack) and len(r.c_stack)==2
@@ -148,13 +149,13 @@ def main():
     # Descriptor/configuration reside on the boot stack and are copied. Erase
     # it before the worker starts to detect retention of these local inputs.
     r.m.uc.mem_write(TOP-0x2000,b'\xa5'*0x2000)
-    delays=[];r.m.hooks[0x800770e8]=lambda a:0x7f00
+    delays=[];r.m.hooks[S(0x800770e8)]=lambda a:0x7f00
     def delay(a):
         delays.append(a[0])
         return stop(r.m) if len(delays)==5 else 0
-    r.m.hooks[0x80074158]=delay
+    r.m.hooks[S(0x80074158)]=delay
     # Uninitialized capture arenas/history must not be touched while waiting.
-    r.m.uc.mem_protect(0x80960000+0x1000,0x1000,UC_PROT_NONE)
+    r.m.uc.mem_protect(S(0x80960000)+0x1000,0x1000,UC_PROT_NONE)
     # Manager spans the protected page: W_WAITING short-circuits before access.
     r.m.invoke(N['native_worker_entry'],[WORKER]);r.guard()
     assert delays==[25]*5 and r.word(WORKER+8)==4 and r.word(WORKER+16)==0
@@ -166,7 +167,7 @@ def main():
         assert r.observed_init==0xffffffff and r.word(N['startup_status'])==2
         assert r.kernel_entered and r.word(SCHEDULER)==1 and r.optional_calls==0
         assert bytes(r.m.uc.mem_read(MAN,2208+64))==b'\xa5'*(2208+64)
-        assert r.m.invoke(0x80048248,[])==0
+        assert r.m.invoke(S(0x80048248),[])==0
         r.m.invoke(N['startup_observe'],[0,0]);r.m.invoke(N['startup_register'],[0,0])
         assert r.word(N['startup_status'])==2 and r.optional_calls==0
     passed('first_initializer_failures_are_sticky_and_preserve_stock_kernel_path')
@@ -174,8 +175,8 @@ def main():
     for idle in ('negative','zero'):
         r=Boot(('idle',1) if idle=='negative' else None)
         if idle=='zero':
-            original=r.m.hooks[0x80076c60]
-            r.m.hooks[0x80076c60]=lambda a:0 if a[2]==90 and a[4]==0 else original(a)
+            original=r.m.hooks[S(0x80076c60)]
+            r.m.hooks[S(0x80076c60)]=lambda a:0 if a[2]==90 and a[4]==0 else original(a)
         r.boot();r.guard()
         assert r.optional_calls==0 and not r.kernel_entered and r.word(N['startup_status'])==1
         assert r.idle_failed==(idle=='negative')

@@ -7,6 +7,7 @@ stock ring size stays stock, and so does the DSP code except, in builds with
 AUX_LINK, the two AUX limiter detector call sites (LINK_SPECS); the DSP
 record is repacked so the code can reuse its consumed source span.
 """
+from stock_target import S,TARGET
 import hashlib,json,struct
 from capstone import Cs,CS_ARCH_ARM,CS_MODE_THUMB,CS_MODE_MCLASS
 from build_deployment_probe import SOURCE,STOCK_SHA,validate
@@ -21,24 +22,24 @@ from plan_simple_capture import QUERY_SPEC,reuse_packing,interior_branches
 ELF=ROOT/'src/capture/master/master-ref.elf'
 TRIAL_ELF=ROOT/'src/capture/master/master-ref-trial.elf'
 RECORDER_SPECS=(
-    dict(site=0x8000b158,original='40f20120',adapter='mr_admit_hook',resume=0x8000b15c,
+    dict(site=S(0x8000b158),original='40f20120',adapter='mr_admit_hook',resume=S(0x8000b15c),
          replay='movw r0,#0x201',purpose='stock recorder admitted its seven streams'),
-    dict(site=0x80006918,original='40f6c852',adapter='mr_stop_hook',resume=0x8000691c,
-         replay='movw r2,#0xdc8',purpose='stock stop cursor setter; RecStop notes the take folder'))
+    dict(site=S(0x80006918),original=TARGET['stop_cursor'],adapter='mr_stop_hook',resume=S(0x8000691c),
+         replay=f"movw r2,#{TARGET['config_low']:#x}",purpose='stock stop cursor setter; RecStop notes the take folder'))
 # Stereo AUX: the gain-ramp request entry (pass-through replays the prologue)
 # and the apply veneers of mono pan and stereo balance (replaced outright).
 STEREO_SPECS=(
-    dict(site=0x80010398,original='10b584b0',adapter='sa_ramp',resume=0x8001039c,
+    dict(site=S(0x80010398),original='10b584b0',adapter='sa_ramp',resume=S(0x8001039c),
          replay='push {r4,lr}; sub sp,#16 (in sa_ramp_original)',purpose='stereo AUX: AUX1 requests drive both sides'),
-    dict(site=0x80002ac0,original='01230af0b5bd',adapter='sa_mono_pan',resume=0x80002ac6,
+    dict(site=S(0x80002ac0),original=TARGET['mono_pan_veneer'],adapter='sa_mono_pan',resume=S(0x80002ac6),
          replay='none: veneer replaced',purpose='stereo AUX: mono pan also refreshes the pair'),
-    dict(site=0x800028d8,original='032888bf',adapter='sa_balance',resume=0x800028dc,
+    dict(site=S(0x800028d8),original='032888bf',adapter='sa_balance',resume=S(0x800028dc),
          replay='none: veneer replaced',purpose='stereo AUX: stereo balance also refreshes the pair'),
-    dict(site=0x80002b78,original='46f66871',adapter='sa_reset1',resume=0x80002b7c,
+    dict(site=S(0x80002b78),original='46f66871',adapter='sa_reset1',resume=S(0x80002b7c),
          replay='none: veneer replaced',purpose='stereo AUX: Editor mixer reset 1, then the bulk recompute'),
-    dict(site=0x80002b90,original='46f66871',adapter='sa_reset2',resume=0x80002b94,
+    dict(site=S(0x80002b90),original='46f66871',adapter='sa_reset2',resume=S(0x80002b94),
          replay='none: veneer replaced',purpose='stereo AUX: Editor mixer reset 2, then the bulk recompute'))
-PLAY_SPEC=dict(site=0x80018316,original='10b50446',adapter='mr_play_hook',resume=0x8001831a,
+PLAY_SPEC=dict(site=S(0x80018316),original='10b50446',adapter='mr_play_hook',resume=S(0x8001831a),
                replay='push {r4,lr}; mov r4,r0',purpose='stock pad start (every trigger, on Main): take history')
 # Linked AUX limiters (builds with AUX_LINK): the two AUX output limiters'
 # per-sample detectors in the copied audio code read the louder of both sides
@@ -46,9 +47,9 @@ PLAY_SPEC=dict(site=0x80018316,original='10b50446',adapter='mr_play_hook',resume
 # vcmp.f32 s0,s16) become movw/movt r0 with the routine's address, blx r0 and
 # a nop; the routine does all three. See docs/research/aux_limiter_link_findings.txt.
 LINK_SPECS=(
-    dict(site=0x20227c6a,original='95ed000a05f0e4fcb4ee480a',adapter='sa_limit_a',resume=0x20227c76,
+    dict(site=S(0x20227c6a),original='95ed000a05f0e4fcb4ee480a',adapter='sa_limit_a',resume=S(0x20227c76),
          replay='vldr s0,[r5]; fabsf; vcmp.f32 s0,s16 (in the routine)',purpose='AUX 1 limiter detector: the louder side in stereo'),
-    dict(site=0x20227eee,original='95ed000a05f0a2fbb4ee480a',adapter='sa_limit_b',resume=0x20227efa,
+    dict(site=S(0x20227eee),original='95ed000a05f0a2fbb4ee480a',adapter='sa_limit_b',resume=S(0x20227efa),
          replay='vldr s0,[r5]; fabsf; vcmp.f32 s0,s16 (in the routine)',purpose='AUX 2 limiter detector: the louder side in stereo'))
 
 def mov16(imm16,top=False,rd=0):

@@ -5,11 +5,12 @@ Executes original firmware instructions. No device access or patched image.
 Synthetic RAM catalogues; RTOS, notifications, persistence and audio assignment
 are intercepted. This does not emulate storage, audio or an entire recording.
 """
+from stock_target import S
 import json
 import struct
 from verify_pad_protocol import Machine, ROOT, INPUT
 
-BASE = 0x8023e398
+BASE = S(0x8023e398)
 STRIDE = 0x80950
 
 
@@ -29,19 +30,19 @@ def main():
         m = Machine()
         base = BASE + pad * STRIDE
         # Original clear/initialize routines, followed by a synthetic directory.
-        for fn in (0x8002a2e0, 0x8002a428, 0x8002a2c8):
+        for fn in (S(0x8002a2e0), S(0x8002a428), S(0x8002a2c8)):
             m.invoke(fn, [base])
         directory = f'A:\\SOUND_PAD\\PAD{pad+1}'
         putstr(m, base+0x14, directory)
         notifications = []
-        m.hooks[0x80008f00] = lambda a: notifications.append('catalogue_changed')
+        m.hooks[S(0x80008f00)] = lambda a: notifications.append('catalogue_changed')
         for i, name in enumerate(('PASS_001.WAV', 'PASS_002.WAV')):
             putstr(m, INPUT, name)
-            assert m.invoke(0x80008dd8, [pad, INPUT, 1]) == 0
-            assert m.invoke(0x80008ee8, [pad]) == i+1
-            index = m.invoke(0x80008ec0, [pad, INPUT])
+            assert m.invoke(S(0x80008dd8), [pad, INPUT, 1]) == 0
+            assert m.invoke(S(0x80008ee8), [pad]) == i+1
+            index = m.invoke(S(0x80008ec0), [pad, INPUT])
             assert index == i
-            ptr = m.invoke(0x80008e88, [pad, index])
+            ptr = m.invoke(S(0x80008e88), [pad, index])
             assert getstr(m, ptr) == directory+'\\'+name
         assert len(notifications) == 2
 
@@ -51,30 +52,30 @@ def main():
                                 'index': args[2], 'count': args[3], 'option': args[4]})
             return 0
         m.hooks.update({
-            0x80076950: lambda a: 0,  # RTOS lock
-            0x800763d8: lambda a: 0,  # RTOS unlock
-            0x8004b760: assigned,    # audio/file validation and assignment
-            0x8000ac90: lambda a: 0, # permit observed persistence branch
-            0x80006b18: lambda a: persistence.append('save'),
+            S(0x80076950): lambda a: 0,  # RTOS lock
+            S(0x800763d8): lambda a: 0,  # RTOS unlock
+            S(0x8004b760): assigned,    # audio/file validation and assignment
+            S(0x8000ac90): lambda a: 0, # permit observed persistence branch
+            S(0x80006b18): lambda a: persistence.append('save'),
         })
         putstr(m, INPUT, directory+'\\PASS_002.WAV')
-        m.invoke(0x80008bd0, [pad, INPUT])
+        m.invoke(S(0x80008bd0), [pad, INPUT])
         assert assignments == [{'path': directory+'\\PASS_002.WAV', 'pad': pad,
                                 'index': 1, 'count': 2, 'option': 0}]
         assert persistence == ['save']
-        assert bytes(m.uc.mem_read(0x807348cc, 4)) == bytes(4)
+        assert bytes(m.uc.mem_read(S(0x807348cc), 4)) == bytes(4)
         results.append({'case': f'insert_then_assign_pad_{pad+1}', 'passed': True,
                         'assignment': assignments[0]})
 
         putstr(m, INPUT, 'A:\\RECORDER\\SONG\\MISSING.WAV')
-        m.invoke(0x80008bd0, [pad, INPUT])
+        m.invoke(S(0x80008bd0), [pad, INPUT])
         assert len(assignments) == 1
         results.append({'case': f'uncatalogued_name_not_assigned_pad_{pad+1}', 'passed': True})
 
         # This helper strips the incoming path and resolves only its basename.
         # A recorder pathname with an existing basename still selects the PAD file.
         putstr(m, INPUT, 'A:\\RECORDER\\SONG\\PASS_002.WAV')
-        m.invoke(0x80008bd0, [pad, INPUT])
+        m.invoke(S(0x80008bd0), [pad, INPUT])
         assert assignments[-1]['path'] == directory+'\\PASS_002.WAV'
         assert len(assignments) == 2
         results.append({'case': f'recorder_path_resolves_to_pad_directory_{pad+1}', 'passed': True})
@@ -82,7 +83,7 @@ def main():
     # Confirm which logical recording stream produces the MASTER basename.
     m = Machine()
     m.uc.mem_write(INPUT, bytes(0x20a))
-    m.invoke(0x80023258, [10, 1, INPUT])
+    m.invoke(S(0x80023258), [10, 1, INPUT])
     basename = getstr(m, INPUT)
     assert basename.startswith('MASTER'), basename
     results.append({'case': 'logical_stream_10_master_name', 'passed': True, 'name': basename})

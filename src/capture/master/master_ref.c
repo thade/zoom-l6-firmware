@@ -12,8 +12,8 @@
 
 /* Stock recorder state. The take folder (A:\RECORDER\<take>, UTF-16) is
  * written only at record start (0x80022de0) and stays put until the next. */
-#define TAKE_DIR ((const volatile uint16_t *)0x8060ff80u)
-#define REC_STOP_RETURN 0x8004ba4du   /* RecStop's call of the setter; PlayStop also calls it */
+#define TAKE_DIR ((const volatile uint16_t *)AT(0x8060ff80u,0x804fcf80u))
+#define REC_STOP_RETURN AT(0x8004ba4du,0x8004d10du)   /* RecStop's call of the setter; PlayStop also calls it */
 /* The take chain's on/off setting (CHAIN_MODE, stock.h): off until switched. */
 #define CHAIN_ON_A 0xc3u
 #define CHAIN_ON_B 0x3cu
@@ -21,31 +21,31 @@
 #define SEL_PAN 7u
 
 typedef int32_t (*Open)(uint32_t*,const uint16_t*,uint32_t,uint32_t);
-#define OPEN ((Open)0x8005ffe9u)
-#define CLOSE ((int32_t (*)(uint32_t))0x8005c1f9u)
-#define INFO ((int32_t (*)(uint32_t,uint32_t*))0x8005ef41u)
-#define DELAY ((void (*)(uint32_t))0x80074159u)
-#define ALLOC ((void *(*)(uint32_t))0x8006de79u)
-#define CREATE ((int32_t (*)(void (*)(void*),const char*,uint32_t,void*,uint32_t,uint32_t*))0x80076c61u)
-#define RECEIVE ((int32_t (*)(uint32_t*))0x80020691u)
+#define OPEN ((Open)AT(0x8005ffe9u,0x800616a9u))
+#define CLOSE ((int32_t (*)(uint32_t))AT(0x8005c1f9u,0x8005d8b9u))
+#define INFO ((int32_t (*)(uint32_t,uint32_t*))AT(0x8005ef41u,0x80060601u))
+#define DELAY ((void (*)(uint32_t))AT(0x80074159u,0x80075819u))
+#define ALLOC ((void *(*)(uint32_t))AT(0x8006de79u,0x8006f539u))
+#define CREATE ((int32_t (*)(void (*)(void*),const char*,uint32_t,void*,uint32_t,uint32_t*))AT(0x80076c61u,0x80078321u))
+#define RECEIVE ((int32_t (*)(uint32_t*))AT(0x80020691u,0x80020a41u))
 /* Stock pad calls, as used by the Editor's select handler 0x80009ba0. */
-#define LOOKUP ((int32_t (*)(uint32_t,const uint16_t*))0x80008ec1u)
-#define LIST_FILE ((int32_t (*)(uint32_t,const uint16_t*,uint32_t))0x80008dd9u)   /* add a name to a pad's file list */
-#define PATH_OF ((const uint16_t *(*)(uint32_t,int32_t))0x80008e89u)
-#define COUNT ((uint32_t (*)(uint32_t))0x80008ee9u)
-#define VALIDATE ((uint32_t (*)(const uint16_t*,uint32_t,int32_t))0x80009569u)
-#define PLAYING ((uint32_t (*)(uint32_t))0x80002441u)
-#define STOP_PAD ((void (*)(uint32_t))0x80002d09u)
-#define ASSIGN ((void (*)(uint32_t,const uint16_t*,uint32_t,int32_t,uint32_t,uint32_t))0x80008c69u)
-#define RECORD_TARGET ((uint32_t (*)(void))0x80034da9u)
-#define PENDING(p) B8(0x8044337fu+(p))  /* assignment queued, completion not yet handled (0x800060d0) */
-#define ACTIVE(p) W(0x20015e4cu+(p)*0x3cu) /* renderer: pad playing (read by 0x80018190) */
-#define UNLINK ((int32_t (*)(const uint16_t*))0x80061f79u)
+#define LOOKUP ((int32_t (*)(uint32_t,const uint16_t*))AT(0x80008ec1u,0x80008ff1u))
+#define LIST_FILE ((int32_t (*)(uint32_t,const uint16_t*,uint32_t))AT(0x80008dd9u,0x80008f09u))   /* add a name to a pad's file list */
+#define PATH_OF ((const uint16_t *(*)(uint32_t,int32_t))AT(0x80008e89u,0x80008fb9u))
+#define COUNT ((uint32_t (*)(uint32_t))AT(0x80008ee9u,0x80009019u))
+#define VALIDATE ((uint32_t (*)(const uint16_t*,uint32_t,int32_t))AT(0x80009569u,0x80009699u))
+#define PLAYING ((uint32_t (*)(uint32_t))AT(0x80002441u,0x80002441u))
+#define STOP_PAD ((void (*)(uint32_t))AT(0x80002d09u,0x80002d99u))
+#define ASSIGN ((void (*)(uint32_t,const uint16_t*,uint32_t,int32_t,uint32_t,uint32_t))AT(0x80008c69u,0x80008d99u))
+#define RECORD_TARGET ((uint32_t (*)(void))AT(0x80034da9u,0x80036309u))
+#define PENDING(p) B8(AT(0x8044337fu,0x8033037fu)+(p))  /* assignment queued, completion not yet handled (0x800060d0) */
+#define ACTIVE(p) W(AT(0x20015e4cu,0x20015e4cu)+(p)*0x3cu) /* renderer: pad playing (read by 0x80018190) */
+#define UNLINK ((int32_t (*)(const uint16_t*))AT(0x80061f79u,0x80063639u))
 #define RETRY_POLLS 40u         /* about one second of worker polls */
 #define POSTS 30u
-#define READ ((int32_t (*)(uint32_t,void*,uint32_t,uint32_t*))0x80060621u)
-#define WRITE ((int32_t (*)(uint32_t,const void*,uint32_t,uint32_t*))0x800622b1u)
-#define RENAME ((int32_t (*)(const uint16_t*,const uint16_t*))0x80060a19u)
+#define READ ((int32_t (*)(uint32_t,void*,uint32_t,uint32_t*))AT(0x80060621u,0x80061ce1u))
+#define WRITE ((int32_t (*)(uint32_t,const void*,uint32_t,uint32_t*))AT(0x800622b1u,0x80063971u))
+#define RENAME ((int32_t (*)(const uint16_t*,const uint16_t*))AT(0x80060a19u,0x800620d9u))
 #define EXISTS 0xffffd75bu
 #define NOT_FOUND 0xffffd75au
 #define HEAD 1024u              /* stock masters: fmt at 12, PAD, data at 902 */
@@ -72,7 +72,7 @@ static uint32_t interrupt(void) {uint32_t v;__asm__ volatile("mrs %0, ipsr":"=r"
  * task (0x80076c60), so the status query can read each task's headroom. This
  * adds the hooks' part: the least stack a hook found free below its own
  * frame (sp less the task's stack base, TCB+0x30), and the task it ran on. */
-#define CURRENT_TCB W(0x808e291cu)
+#define CURRENT_TCB W(AT(0x808e291cu,0x807cfd9cu))
 KEEP uint32_t sd_free[SD_HOOKS],sd_task[SD_HOOKS];
 KEEP void sd_note(uint32_t hook) {
     uint32_t sp;__asm__ volatile("mov %0, sp":"=r"(sp));
@@ -136,8 +136,8 @@ KEEP void mr_play(uint32_t kind,uint32_t pad) {
 /* ---- Recorder task ---- */
 static int normal_recording(void) {
     static const uint8_t channels[]={0,1,2,4,6,8,10};
-    if(B8(0x801f5f00u)!=255 || (W(0x8077ce70u)&0x557u)!=0x557u)return 0;
-    for(uint32_t i=0;i<7;i++)if(!W(0x8077e87cu+channels[i]*4u))return 0;
+    if(B8(AT(0x801f5f00u,0x800e2f00u))!=255 || (W(AT(0x8077ce70u,0x8066a2d0u))&0x557u)!=0x557u)return 0;
+    for(uint32_t i=0;i<7;i++)if(!W(AT(0x8077e87cu,0x8066bcdcu)+channels[i]*4u))return 0;
     return 1;
 }
 /* Stock recorder start, after all seven streams are registered (0x8000b158).
@@ -278,7 +278,10 @@ static void handoff(MasterRef *g,uint32_t serial) {
  * file lists when a pad recording finishes). The stock filesystem locks have
  * no priority inheritance, so a priority-1 holder could stall the recorder's
  * file work. */
-static int recorder_busy(const MasterRef *g) {return LD(&g->stock_recording) || REC_STATE || RECORDER_BUSY;}
+/* The card is the recorder's: while it records, plays or finalizes, and on
+ * v1.20 while Zoom's card test runs (a timing measurement on the recorder's
+ * writer), the worker's file work waits. */
+static int recorder_busy(const MasterRef *g) {return LD(&g->stock_recording) || REC_STATE || RECORDER_BUSY || CARD_TESTING();}
 /* Main: the switches are refused while any recording runs or finalizes. */
 KEEP int panel_recording(void) {return REC_STATE==1u || RECORDER_BUSY;}
 
@@ -324,7 +327,7 @@ KEEP int32_t mr_main_receive(uint32_t *packet) {
     panel_restore();   /* ends a due switch LED show on any event */
     uint32_t storage=(packet[0]==0 && packet[2]>=0x32 && packet[2]<=0x35) ||
         (packet[0]==1 && packet[1]==0 && packet[2]<=5) ||
-        (packet[0]==2 && (packet[2]==0xa2 || packet[2]==0xa3));
+        (packet[0]==2 && (packet[2]==USB_STOP_EVENT || packet[2]==USB_START_EVENT));
     if(storage) {
         /* Paired with the worker: either it sees this revocation before its
          * next file call, or we see file_open and wait for its probe. */

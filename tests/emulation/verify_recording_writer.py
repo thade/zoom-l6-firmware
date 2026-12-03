@@ -4,6 +4,7 @@
 No device IO, firmware patch, or actual concurrent scheduling. Pad-tap snapshot
 and replacement are explicitly host-modeled. Post-record processing is excluded.
 """
+from stock_target import S
 import hashlib,json,struct
 from unicorn.arm_const import UC_ARM_REG_R4,UC_ARM_REG_R11,UC_ARM_REG_S18
 from verify_uncompressed_tap import TapRig,B,MIX,STAGING,packed
@@ -12,7 +13,7 @@ from verify_firmware_workflow import put32
 from verify_record_catalogue import putstr,getstr
 from verify_scheduling_boundaries import stop
 
-C=0x8077ca30
+C=S(0x8077ca30)
 
 class WriterRig(TapRig):
     cpu_options={}
@@ -21,15 +22,15 @@ class WriterRig(TapRig):
         self.index=index;self.channels=channels;self.frames=64;self.position=0
         self.files={1:bytearray()};self.cursor={1:0};self.queue=[];self.messages=[]
         self.fail_write=None;self.write_calls=[];self.reader_args=[]
-        m.hooks.update({0x800622b0:self.write,0x80060620:self.read,
-          0x8005f168:self.seek,0x8005ef40:self.stat,
-          0x800376a0:self.request,0x8005e718:lambda a:512,
-          0x800374f0:lambda a:1,0x80037638:lambda a:0,
-          0x800385e8:lambda a:0,0x80076950:lambda a:1,
-          0x800483f8:self.send,0x800483a8:self.receive,0x800763d8:lambda a:1})
+        m.hooks.update({S(0x800622b0):self.write,S(0x80060620):self.read,
+          S(0x8005f168):self.seek,S(0x8005ef40):self.stat,
+          S(0x800376a0):self.request,S(0x8005e718):lambda a:512,
+          S(0x800374f0):lambda a:1,S(0x80037638):lambda a:0,
+          S(0x800385e8):lambda a:0,S(0x80076950):lambda a:1,
+          S(0x800483f8):self.send,S(0x800483a8):self.receive,S(0x800763d8):lambda a:1})
         # Original callback registration and stock producer queue callback.
-        m.invoke(0x80038258,[0x80002831])
-        put32(m,C+0x1de0,0x80037591)
+        m.invoke(S(0x80038258),[S(0x80002831)])
+        put32(m,C+0x1de0,S(0x80037591))
         put32(m,C+0x1de8,100000)
         put32(m,C+0x444,(1<<index) if channels==2 else 0)
         m.uc.mem_write(C+0x448+index,bytes([32]))
@@ -44,7 +45,7 @@ class WriterRig(TapRig):
             args=[uc.reg_read(v) for v in REGS]
             args+=list(struct.unpack('<2I',uc.mem_read(uc.reg_read(UC_ARM_REG_SP),8)))
             self.reader_args.append(args)
-        m.uc.hook_add(UC_HOOK_CODE,observe,begin=0x80002830,end=0x80002830)
+        m.uc.hook_add(UC_HOOK_CODE,observe,begin=S(0x80002830),end=S(0x80002830))
 
     def write(self,a):
         h,p,n,out=a[:4];actual=n;status=0
@@ -83,26 +84,26 @@ class WriterRig(TapRig):
         self.m.uc.mem_write(a[1],self.queue.pop(0));return 0
     def header(self):
         m=self.m
-        m.invoke(0x8000fb68,[0,48000,self.channels,32])
+        m.invoke(S(0x8000fb68),[0,48000,self.channels,32])
         put32(m,0x21031000,512)
         m.uc.mem_write(m.stack,struct.pack('<3I',0,0x21031000,512))
-        assert m.invoke(0x8000fc68,[1,0,0,0x801f8ee0])==0
+        assert m.invoke(S(0x8000fc68),[1,0,0,S(0x801f8ee0)])==0
         assert len(self.files[1])==512
     def master_block(self,left,right):
         # Values here use the internal +/-2^31 full-scale convention.
         self.floats(STAGING,left+right)
-        self.window(0x20227622,0x20227626)
+        self.window(S(0x20227622),S(0x20227626))
         assert self.m.uc.reg_read(UC_ARM_REG_S18)==0x30000000
         put32(self.m,B+0x53e4,self.position)
         self.m.uc.reg_write(UC_ARM_REG_R11,B);self.m.uc.reg_write(UC_ARM_REG_R4,64)
-        self.window(0x2022a55a,0x2022a77a)
+        self.window(S(0x2022a55a),S(0x2022a77a))
     def produce(self):
         put32(self.m,C+0x440,1<<self.index)
         put32(self.m,C+0x1e2c,0)
-        self.m.invoke(0x80038e60,[])
-    def drain(self):self.m.invoke(0x80037380,[])
+        self.m.invoke(S(0x80038e60),[])
+    def drain(self):self.m.invoke(S(0x80037380),[])
     def finish(self):
-        assert self.m.invoke(0x8000ea08,[1,len(self.files[1])-512,0])==0
+        assert self.m.invoke(S(0x8000ea08),[1,len(self.files[1])-512,0])==0
         data=bytes(self.files[1]);chunks={};offset=12
         assert data[:4]==b'RIFF' and data[8:12]==b'WAVE'
         assert struct.unpack_from('<I',data,4)[0]==len(data)-8
@@ -175,27 +176,27 @@ def main():
     # Destination construction and real create-call arguments, not a path patch.
     r=WriterRig();m=r.m
     directory='A:\\RECORDER\\261003_120000'
-    putstr(m,0x8060ff80,directory);m.invoke(0x80022e50,[0x800a32e0])
+    putstr(m,S(0x8060ff80),directory);m.invoke(S(0x80022e50),[S(0x800a32e0)])
     paths=[];opened=[]
     segment=[1]
-    m.hooks[0x80021d48]=lambda a:segment[0]
+    m.hooks[S(0x80021d48)]=lambda a:segment[0]
     def opened_file(a):
         opened.append(dict(path=getstr(m,a[1]),flags=hex(a[2]),attributes=hex(a[3])))
         put32(m,a[0],1);return 0
-    m.hooks[0x8005ffe8]=opened_file
+    m.hooks[S(0x8005ffe8)]=opened_file
     for channel in (0,2,10):
         for part in (1,2):
             segment[0]=part
-            working=getstr(m,m.invoke(0x80022bb8,[channel]))
-            final=getstr(m,m.invoke(0x80022c80,[channel,part]))
+            working=getstr(m,m.invoke(S(0x80022bb8),[channel]))
+            final=getstr(m,m.invoke(S(0x80022c80),[channel,part]))
             assert working==directory+'\\Work\\'+final.rsplit('\\',1)[1]
             m.uc.reg_write(UC_ARM_REG_R4,channel)
-            r.window(0x8000438e,0x800043a6)
+            r.window(S(0x8000438e),S(0x800043a6))
             assert opened[-1]['path']==working and opened[-1]['flags']=='0x102'
             paths.append(dict(stream=channel,part=part,working=working,final=final))
     passed('original_recording_create_uses_Work_paths_for_input_and_master_segments',paths=paths)
-    original=getstr(m,m.invoke(0x80022c80,[10,1]))
-    shared=m.invoke(0x80022c80,[0,1])
+    original=getstr(m,m.invoke(S(0x80022c80),[10,1]))
+    shared=m.invoke(S(0x80022c80),[0,1])
     assert getstr(m,shared)!=original
     passed('path_builders_share_storage_requiring_owned_paths_for_async_use')
 

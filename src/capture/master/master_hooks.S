@@ -1,10 +1,11 @@
 /* Master-reference adapters. Each saves the full integer/FPU context, calls
  * C, then replays the displaced stock instructions and resumes. */
 #include "../hook_macros.inc"
+#include "stock_target.h"
 /* Stock recorder: streams admitted. */
 HOOK mr_admit_hook,0,mr_admit
  movw r0,#0x201
- JUMP 0x8000b15d
+ JUMP AT(0x8000b15d,0x8000b49d)
 /* Stop cursor setter: as HOOK, but passes (r0 = cursor, r1 = caller LR) so
  * only RecStop counts. */
 .section .text.mr_stop_hook,"axR",%progbits
@@ -28,13 +29,13 @@ mr_stop_hook:
  vmsr fpscr,r3
  msr APSR_nzcvqg,r2
  pop.w {r0-r12,lr}
- movw r2,#0xdc8
- JUMP 0x8000691d
+ movw r2,#AT(0xdc8,0xddc8)   /* low half of CONFIG (stock.h) */
+ JUMP AT(0x8000691d,0x800069ad)
 /* Stock pad start 0x80018310, after its pad bounds check: C gets (0, pad). */
 HOOK mr_play_hook,0,mr_play
  push {r4,lr}
  mov r4,r0
- JUMP 0x8001831b
+ JUMP AT(0x8001831b,0x800186cb)
 /* The stock gain-ramp request 0x80010398 as it was: its displaced prologue,
  * then the rest of it. Called by the stereo AUX filter that replaces it. */
 .section .text.sa_ramp_original,"ax",%progbits
@@ -44,17 +45,17 @@ HOOK mr_play_hook,0,mr_play
 sa_ramp_original:
  push {r4,lr}
  sub sp,#16
- JUMP 0x8001039d
+ JUMP AT(0x8001039d,0x8001074d)
 /* Startup: remember the first initialization result, then register after
  * the stock idle task exists. */
 HOOK startup_init_hook,0,startup_observe
  ldr.w lr,.Linit_resume
- JUMP 0x800745b9
+ JUMP AT(0x800745b9,0x80075c79)
 .balign 4
-.Linit_resume: .word 0x80067a89
+.Linit_resume: .word AT(0x80067a89,0x80069149)
 HOOK startup_idle_hook,0,startup_register
  mov.w r0,#0x20
- JUMP 0x800745ed
+ JUMP AT(0x800745ed,0x80075cad)
 #ifdef AUX_LINK
 /* Linked AUX limiter detectors (stereo builds with AUX_LINK). The copied
  * audio code's two AUX output limiters each read their own side; the master
@@ -74,8 +75,8 @@ HOOK startup_idle_hook,0,startup_register
  movt r0,#:upper16:mr_state
  ldr r0,[r0]
  cbz r0,\skip
- movw r0,#0x10d5             /* CONFIG+0x30d (stock.h AUX_MODE) */
- movt r0,#0x8044
+ movw r0,#AT(0x10d5,0xe0d5)  /* CONFIG+0x30d (stock.h AUX_MODE) */
+ movt r0,#AT(0x8044,0x8032)
  ldrb r1,[r0]
  cmp r1,#0xa5
  bne \skip

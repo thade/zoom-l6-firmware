@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Original callback dispatch/return, synthetic DSP body, pinned audio lifetime."""
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE,UC_PROT_NONE
 from unicorn import arm_const as A
@@ -21,24 +22,24 @@ class AudioRig(QueueRig):
         self.adapter=True
         assert self.m.invoke(self.syms['bridge_audio_enable'],[])==0
         outer,returned=getattr(self,'audio_boundary_hooks',('emulator_audio_outer_hook','emulator_audio_return_hook'))
-        for address,name in ((0x8001078a,outer),(0x8001078e,returned),
-                             (0x2022a790,'audio_fixture_callback')):
+        for address,name in ((S(0x8001078a),outer),(S(0x8001078e),returned),
+                             (S(0x2022a790),'audio_fixture_callback')):
             def redirect(uc,a,size,u,name=name):
                 if self.adapter:uc.reg_write(A.UC_ARM_REG_PC,(self.syms if name in self.syms else self.m.symbols)[name])
             self.m.uc.hook_add(UC_HOOK_CODE,redirect,begin=address,end=address)
-        self.m.hooks[0x80010150]=lambda a:None
-        self.m.hooks[0x80010960]=lambda a:None
-    def audio_call(self,mode=0,callback=0x2022a791):
+        self.m.hooks[S(0x80010150)]=lambda a:None
+        self.m.hooks[S(0x80010960)]=lambda a:None
+    def audio_call(self,mode=0,callback=S(0x2022a791)):
         samples=[values(self.sequence+i) for i in range(64)]
-        self.floats(0x20013e00,[v[0]*2**31 for v in samples])
-        self.floats(0x20013f00,[v[1]*2**31 for v in samples])
+        self.floats(S(0x20013e00),[v[0]*2**31 for v in samples])
+        self.floats(S(0x20013f00),[v[1]*2**31 for v in samples])
         put32(self.m,self.syms['audio_fixture_mode'],mode)
-        put32(self.m,0x20015e10,callback)
+        put32(self.m,S(0x20015e10),callback)
         self.m.uc.reg_write(A.UC_ARM_REG_R0,callback)
-        before=len(self.calls);self.window(0x8001078a,0x80010792)
+        before=len(self.calls);self.window(S(0x8001078a),S(0x80010792))
         assert len(self.calls)==before,'Audio dispatch performed file IO'
-        self.cursor=word(self.m,0x20015e2c)
-        if callback==0x2022a791:self.sequence+=64
+        self.cursor=word(self.m,S(0x20015e2c))
+        if callback==S(0x2022a791):self.sequence+=64
     def finish_take(self):
         self.start();self.admit();self.audio_call();self.stop();assert self.pump()==0
 
@@ -71,7 +72,7 @@ def main():
         assert word(r.m,r.syms['bridge_audio_calls'])==0;r.assert_failed()
     passed('missing_tap_missing_commit_and_duplicate_tap_cancel_optional_capture_and_release_scope')
 
-    for callback in (0,0x80010961):
+    for callback in (0,S(0x80010961)):
         r=AudioRig();r.audio_call(callback=callback)
         assert word(r.m,BR+16)==18 and word(r.m,gate(r))==0
         assert word(r.m,r.syms['bridge_audio_calls'])==0;r.assert_failed()
@@ -85,8 +86,8 @@ def main():
     r=AudioRig();r.start();r.admit();r.audio_call();r.stop()
     # Start a real original outer dispatch then stop the emulator at callback
     # entry, leaving ordinary invocation suspended. Do not simulate a return.
-    r.m.uc.reg_write(A.UC_ARM_REG_R0,0x2022a791)
-    r.window(0x8001078a,0x8001078c)
+    r.m.uc.reg_write(A.UC_ARM_REG_R0,S(0x2022a791))
+    r.window(S(0x8001078a),S(0x8001078c))
     assert word(r.m,gate(r))==1 and word(r.m,r.syms['bridge_audio_calls'])==1
     # Worker APIs run on a separate emulated CPU; files/disk copied as fixtures.
     peer=AudioRig()
@@ -107,7 +108,7 @@ def main():
 
     r=AudioRig();r.finish_take();assert detach(r)==0
     for addr,size in ((STATE,0x20000),(SLOTS,0x20000)):r.m.uc.mem_protect(addr,size,UC_PROT_NONE)
-    r.audio_call();r.audio_call(callback=0);r.audio_call(callback=0x80010961)
+    r.audio_call();r.audio_call(callback=0);r.audio_call(callback=S(0x80010961))
     assert word(r.m,gate(r))==0x80000000 and word(r.m,r.syms['bridge_audio_calls'])==0
     passed('post_detach_normal_null_and_alternate_dispatches_do_not_touch_protected_session')
 
@@ -126,14 +127,14 @@ def main():
     passed('strict_audio_adapter_integrates_with_owned_requests_control_drain_and_full_shutdown',frames=192)
 
     # Differential live-state check at continuation, including replayed stock BL.
-    for start,end in ((0x8001078a,0x8001078c),(0x8001078e,0x80010792)):
+    for start,end in ((S(0x8001078a),S(0x8001078c)),(S(0x8001078e),S(0x80010792))):
         snapshots=[]
         for enabled in (False,True):
             r=AudioRig();r.hooks_enabled=False;r.adapter=enabled;r.gain(1)
             regs=[getattr(A,'UC_ARM_REG_R'+str(i)) for i in range(13)]
             fp=[getattr(A,'UC_ARM_REG_S'+str(i)) for i in range(32)]
             for i,reg in enumerate(regs):r.m.uc.reg_write(reg,0x12340000+i*0x101)
-            r.m.uc.reg_write(A.UC_ARM_REG_R0,0x2022a791)
+            r.m.uc.reg_write(A.UC_ARM_REG_R0,S(0x2022a791))
             for i,reg in enumerate(fp):r.m.uc.reg_write(reg,0x3f000000+i*123)
             r.m.uc.reg_write(A.UC_ARM_REG_APSR,0xa80f0000);r.m.uc.reg_write(A.UC_ARM_REG_FPSCR,0x01400000)
             r.window(start,end)

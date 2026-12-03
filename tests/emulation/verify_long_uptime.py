@@ -16,12 +16,13 @@ fresh rig at several ages and expects the same outcome at every one:
 
 Uses verify_master_ref.py's rig and build. No device or card access.
 """
+from stock_target import S
 import json,struct
 import verify_master_ref as M
 from verify_master_ref import MasterRig,N,put32,word,putstr,stock_master,take_master,config,CONFIG,ROOT
 
-TICK=0x801f9050;READY=1001;HALF=1<<31;WRAP=1<<32
-LED=lambda sel:0x8062939c+2*(sel+0xc)
+TICK=S(0x801f9050);READY=1001;HALF=1<<31;WRAP=1<<32
+LED=lambda sel:S(0x8062939c)+2*(sel+0xc)
 CHAIN=CONFIG+0x30f
 TOGGLE={(16,17):0x4c364158,(18,19):0x4c364348};RESTORE=0x4c364152;ANCHOR_MAGIC=0x4c36414e
 # name: (tick when Main first received, tick when the scenario starts)
@@ -38,8 +39,8 @@ class Clock:
 def panel(age):
     """Both holds toggle once per 1.5 s hold."""
     r=MasterRig();keys={};saves=[]
-    r.m.hooks.update({0x80008478:lambda a:keys.get(a[0],0),0x80006ab8:lambda a:saves.append(1) or 0,
-                      0x80076950:lambda a:1,0x800763d8:lambda a:1})
+    r.m.hooks.update({S(0x80008478):lambda a:keys.get(a[0],0),S(0x80006ab8):lambda a:saves.append(1) or 0,
+                      S(0x80076950):lambda a:1,S(0x800763d8):lambda a:1})
     c=Clock(r,age);t=0
     # The worker has polled since start-up: one poll as the holds arm.
     put32(r.m,TICK,(c.ready+1000)&0xffffffff);r.m.invoke(N['panel_poll'],[])
@@ -62,7 +63,7 @@ def show(age,before):
     redraw, every 250 ms until Main has. The show starts `before` ms ahead of
     the age's boundary, so the 2 s or the retries cross it."""
     r=MasterRig();keys={}
-    r.m.hooks.update({0x80008478:lambda a:keys.get(a[0],0),0x80006ab8:lambda a:0,0x80076950:lambda a:1,0x800763d8:lambda a:1})
+    r.m.hooks.update({S(0x80008478):lambda a:keys.get(a[0],0),S(0x80006ab8):lambda a:0,S(0x80076950):lambda a:1,S(0x800763d8):lambda a:1})
     c=Clock(r,age);t=1000-before
     def poll(ms):c.at(ms);r.m.invoke(N['panel_poll'],[])
     posted=lambda:len([q for q in r.posts if q[:2]==(3,RESTORE)])
@@ -79,7 +80,7 @@ def show(age,before):
     for ms in range(t+2300,t+2500,50):poll(ms)
     assert posted()==2,(age,before)
     poll(t+2500);assert posted()==3,(age,before)
-    view=r.m.uc.mem_read(0x804430d8,1)[0]
+    view=r.m.uc.mem_read(S(0x804430d8),1)[0]
     c.at(t+2550);r.main_receive(3,RESTORE,0,0)
     assert leds()==[bytes([0x10 if view==s else 0,0]) for s in (6,7)],(age,before)
     for ms in range(t+2600,t+4000,50):poll(ms)
@@ -88,7 +89,7 @@ def show(age,before):
 
 def arming(age):
     """The holds stay off until 1 s after Main first received, then stay armed."""
-    r=MasterRig();keys={16:1,17:1};r.m.hooks[0x80008478]=lambda a:keys.get(a[0],0)
+    r=MasterRig();keys={16:1,17:1};r.m.hooks[S(0x80008478)]=lambda a:keys.get(a[0],0)
     ready,_=AGES[age];first=ready                         # times below are from the tick Main stored
     posted=lambda:len([q for q in r.posts if q[:2]==(3,TOGGLE[16,17])])
     def poll(ms):put32(r.m,TICK,(first+ms)&0xffffffff);r.m.invoke(N['panel_poll'],[])
@@ -105,7 +106,7 @@ def arming(age):
 def anchors(age):
     """A storage change is acted on once Main has handled it and 2 s have passed."""
     r=MasterRig(catalogue=('BACKING.WAV',),anchors=());r.set('anchor_boot',0)
-    r.m.hooks.update({0x80006ab8:lambda a:0,0x80076950:lambda a:1,0x800763d8:lambda a:1})
+    r.m.hooks.update({S(0x80006ab8):lambda a:0,S(0x80076950):lambda a:1,S(0x800763d8):lambda a:1})
     c=Clock(r,age);put32(r.m,N['mr_main_waits'],1)
     for _ in range(5):r.step()
     assert (r.field('anchor_created'),r.field('anchor_pending'))==(4,0),age    # the start-up check

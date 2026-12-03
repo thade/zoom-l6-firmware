@@ -1,0 +1,200 @@
+Zoom L6 firmware v1.20: what moves for the release (2 December 2026)
+====================================================================
+
+Zoom published L6 System Version 1.20 on its L6 support page in late
+November 2026 and removed v1.10. This note compares the two stock images
+for porting the release (0.3.1, built from v1.10) to 0.4.0
+(experiments/44-release). Sections 0-6, 8 and 9 are static reading.
+Section 7 says what the port's emulation runs showed, and section 10 what
+the mixer showed on 3 December 2026.
+
+0. Availability
+https://zoomcorp.com/documents/3581/L6_v1.10_E.zip returns 404 since the
+change. Document 3581 is now L6_v1.20_E.zip (2,958,823 bytes, SHA-256
+35991545a07b41266c83c5e75b32764c2e0526e20dd2aecd0ed563e26630b827,
+Last-Modified 25 November 2026). The Internet Archive has no copy of the
+v1.10 zip. The v1.10 L6.BIN that the patcher and the build require can no
+longer be downloaded from Zoom.
+
+1. What Zoom changed
+Version history (in the zip): an SD card write-speed test, started from
+ZOOM L6 Editor (v1.2 supplementary manual: quick test and full test), and
+a fix for INPUT 5 starting in stereo when a cable was in INPUT 6 R at
+power-on.
+
+2. The container
+L6.BIN v1.20: 3,756,544 bytes (same as v1.10), SHA-256
+0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60.
+- Header: identical apart from the checksum at 0x1fc, which still sums
+  0x200..EOF. Descriptors unchanged (main at 0x100, length 0x395100; no
+  boot descriptor, so the update carries no bootloader).
+- MAIN: length trailer 0xb72ec (was 0xb5ae4, +0x1808), version "0120".
+  Initial SP and reset vector unchanged.
+- Panel region (0x285200..0x295200): byte-identical, still "0100".
+- Audio guide region: 3 bytes differ.
+
+3. The scatter table
+Table at 0x800a7fc0..0x800a8040 (was 0x800a68dc..0x800a695c); the literal
+at 0x80001990 holds the new end 0x800a8040, and the 64 bytes up to the
+first record source (0x800a8080) are zero (36 bytes in v1.10). The
+decompressor at 0x80001994 is unchanged. Copy and zero helpers moved by +0x16c0
+(0x8007ab58, 0x8007ab68).
+
+| Record | v1.10 | v1.20 |
+|---|---|---|
+| DSP code (copy) | 0x800a9408 -> 0x20220000, 0xd6dc | 0x800aac08 -> 0x20220000, 0xd6e4 |
+| DTCM data | -> 0x20000000, 0xbb00 | same |
+| DTCM zero | 0x2000bb00, 0xd1b4 | same |
+| SDRAM data 1 | -> 0x801f5400, 0x3780 | -> 0x800e2400, 0x3780 |
+| SDRAM data 2 | -> 0x80bb9400, 0xbb800 | -> 0x809c5400, 0xbb800 |
+| SDRAM zero 1 | 0x801f8b80, 0x7674f8 | 0x800e5b80, 0x767978 |
+| SDRAM zero 2 | 0x80c74c00, 0x12b1400 | 0x80a80c00, 0x14e3c00 |
+
+The SDRAM data now starts 0x113000 lower, directly after the image. The
+first zeroed area grew by 0x480 bytes. The DSP record still ends where
+MAIN ends (0x800b82ec), so the source-reuse layout carries over shifted by
++0x1800:
+
+| | v1.10 | v1.20 |
+|---|---|---|
+| Added code (CODE_START) | 0x800a9688 | 0x800aae88 |
+| Added globals | 0x800b0a00..0x800b1180 | 0x800b2200..0x800b2980 |
+| TABLE_TAIL / END / LIMIT | 0x800a691c / 0x800a695c / 0x800a6980 | 0x800a8000 / 0x800a8040 / 0x800a8080 |
+
+Packed with the stock compressor, the v1.20 DSP record is 0x8d51 bytes
+(v1.10: 0x8d4c). With the 0.4.0 code (built for v1.20, its two DSP call
+sites patched) 9,077 bytes are left before the span end; 0.3.1 leaves 9,181
+on v1.10.
+
+4. The DSP code
+Mostly the same code moved by 8 bytes, with its address constants
+updated. One function was reordered (+0x2ccb) and an address
+computation gained 4 bytes (+0x18c0). The two limiter detector sites
+keep their 12 instruction bytes and move to 0x20227c72 (was 0x20227c6a)
+and 0x20227ef6 (was 0x20227eee).
+
+5. MAIN: the release's stock addresses
+tools/firmware/map_stock_versions.py lists all 101 v1.10 addresses
+(src/capture/master, the link layout and the planners' sites). All code
+addresses matched once. Shifts grow through the image, from 0 (veneers below 0x80002450,
+including PLAYING 0x80002441) through +0x90 and +0x340 to +0x16c0 near
+0x80076000.
+
+Patch sites (v1.10 -> v1.20). The displaced bytes are the same unless
+noted.
+- Recorder admission 0x8000b158 -> 0x8000b498.
+- Stop cursor setter 0x80006918 -> 0x800069a8. The displaced instruction
+  is now movw r2,#0xddc8 (the low half of CONFIG). The adapter in
+  master_hooks.S replays it and must change.
+- Ramp request 0x80010398 -> 0x80010748.
+- Mono pan veneer 0x80002ac0 -> 0x80002b50 (its b.w target differs; the
+  veneer is replaced outright).
+- Balance veneer 0x800028d8 -> 0x80002960.
+- Editor resets 0x80002b78, 0x80002b90 -> 0x80002c08, 0x80002c20.
+- Pad start 0x80018316 -> 0x800186c6.
+- Startup 0x80067a84 -> 0x80069144 (bl to 0x80075c78, was 0x800745b8)
+  and 0x800745e8 -> 0x80075ca8.
+- The five Main receive calls 0x8002c258, 0x8002c39c, 0x8002c3d4,
+  0x8002c408, 0x8002c440 -> 0x8002c608, 0x8002c74c, 0x8002c784,
+  0x8002c7b8, 0x8002c7f0, all still bl to the receive function
+  (0x80020a40, was 0x80020690).
+- Status query (trial builds) 0x8001aee8 -> 0x8001b298.
+
+Data (stock.h and the sources):
+- CONFIG 0x80440dc8 -> 0x8032ddc8. VIEW (CONFIG+0x2310) -> 0x803300d8,
+  PENDING (CONFIG+0x25b7) -> 0x8033037f, LED_LOCK -> 0x80333840. The
+  offsets 0x2310 and 0x25b7 appear unchanged in the code that uses them.
+- TICKS 0x801f9050 -> 0x800e6060. REC_STATE 0x80578ebc -> 0x80465ebc,
+  RECORDER_BUSY -> 0x80465ec0. TAKE_DIR 0x8060ff80 -> 0x804fcf80. LED
+  0x8062939c -> 0x8051639c.
+- 0x8077ce70 and 0x8077e87c (take admission) -> 0x8066a2d0, 0x8066bcdc;
+  CURRENT_TCB 0x808e291c -> 0x807cfd9c. These sit past the inserted
+  0x460-0x480 bytes, so their shift is not a round number. Every
+  reference agreed (34, 17 and 52).
+- DTCM addresses are unchanged (0x20010a48, ACTIVE 0x20015e4c,
+  0x20016f68).
+
+6. The switch bytes
+The saved-settings block keeps its sizes (0x17c4, 0x488 and 0x306 appear
+as often as in v1.10). No v1.20 instruction without a v1.10 counterpart
+uses the offsets 0x308..0x31f or 0x36f with any base, or loads an address
+in CONFIG+0x300..0x31f. The two that this search found (0x800242e2,
+0x8005ce7a) address 0x80332310, which is a different variable. This is
+good static evidence that CONFIG+0x30d..0x310 are still unused. It is not
+the emulated save and reload that section 2 of aux_switch_findings.txt
+did for v1.10.
+
+7. What the emulation runs found (2 December 2026)
+The release suites run v1.20's own instructions with the release code
+(tools/firmware/verify_release.py). Porting their rigs showed these v1.20
+changes, none of which touches a release site:
+- The recorder's ring: 288,000 frames per lane (6 s; v1.10 240,000) set at
+  0x8001257e, at the fixed base 0x81235800 (v1.10 0x81429800), so the
+  twelve lanes still end the far zeroed region (0x81f64800). The stream
+  reader (0x80019594) addresses its second block with lsl #10 where v1.10
+  had lsl #9.
+- An SD card test state byte at 0x800e2f0c: 0xff once start-up is done
+  (0x80008518) and after a test (0x800084d8), 1 or 2 during a quick or full
+  test (0x80009f9a). The panel's record and play requests (0x80036488,
+  0x800363e8) now call 0x80008508 first and refuse while the byte is 0, 1
+  or 2; RecPlayCtl's callbacks read it too. So a take cannot start during a
+  card test, before the release's admission hook is reached.
+- The byte sits just before v1.10's 0x801f5f0c table, which is therefore at
+  0x800e2f0d (shift -0x112fff, not -0x113000). The record target byte the
+  release reads (0x801f5f00 -> 0x800e2f00) is before it and keeps -0x113000.
+- RecPlayCtl has one more request (0x8004ccd8, posting 0x8004cfd1) before
+  RecStart's. RecStart's and RecStop's requests are at 0x8004cd20 and
+  0x8004cd60 and post 0x8004d061 and 0x8004d101, as v1.10's posted
+  0x8004b9a1 and 0x8004ba41.
+The address map (tools/firmware/stock_v120_map.json, written by
+tools/firmware/stock_map.py) covers every address the release path names;
+the entries it could not settle are reviewed by hand in
+tools/firmware/stock_target.py (MANUAL), with a reason for each.
+
+8. Main's event codes (found in review, 2 December 2026)
+v1.20 inserted two category 2 codes, 0x37 and 0x38 (both handled by the
+card test's function 0x8000a378), so every category 2 code from 0x37 moved
+by 2: Main's bound is 0xa6 (0x8002c8c6; v1.10 0xa4 at 0x8002c516) and each
+dispatch table entry n of v1.10 is entry n+2 of v1.20. Two pairs matter to
+the release:
+- The delayed USB stop and start that the Editor's File Transfer Mode arms
+  (posted as 2,4,code by 0x8004b138 and 0x8004b158): 0xa2/0xa3 in v1.10,
+  0xa4/0xa5 in v1.20.
+- MIDI clock detected and lost (posted as 2,3,code at 0x8002f66c and
+  0x8002f65e, every 500 ms poll): 0xa0/0xa1 in v1.10, 0xa2/0xa3 in v1.20.
+The release counts the USB pair as storage changes. Testing v1.10's
+numbers on v1.20 would have counted MIDI clock starting or stopping as a
+storage change (a take recorded while a sequencer starts would be refused)
+and missed the Editor's File Transfer Mode. stock.h names the pair
+(USB_STOP_EVENT, USB_START_EVENT, AT(v1.10, v1.20)), and the take-chain
+suite feeds both pairs. Category 0 (0x32-0x35) and category 1 did not
+change. The address map could not catch this: the code values are
+immediates, not addresses.
+
+9. The card test (static reading, 2 December 2026)
+The test runs on its own task, "PerformanceTest" (entry 0x800348d8,
+created at start-up by 0x80035258, priority 0, raised to 11 while it runs).
+It deletes and recreates A:\Work\PerformanceTest, opens 12 files
+NN_cccc.DAT with the stock OPEN, puts their handles in the recorder's lane
+words (0x8066bcdc) and queues writes to the stock recorder's writer task,
+so the card writes run as in a recording. The quick test stops after 30 s;
+the full test sizes its files from the card's free space. At the end it
+closes the files, clears the lane words, deletes A:\Work and posts
+(1,5,0x1e) to Main, which is not a storage change by the release's rule.
+There is no remount and no raw sector access. During a test the recorder's
+state byte and busy word stay 0, so the release would not otherwise wait:
+from 0.4.0 the worker also treats the test state byte 1 or 2 as busy
+(stock.h CARD_TESTING), so history, anchors and probes wait for the test
+to end. A take cannot start during a test (section 7).
+
+10. On the mixer (3 December 2026)
+0.4.0 passed the checks in experiments/44-release, among them the two
+this note's sections 8 and 9 concern: a pad anchor removed during File
+Transfer Mode came back after leaving it, the quick card test passed and
+left no A:\Work, and MIDI clock started and stopped during a take did not
+keep it off the chain. Zoom's v1.20 refuses ZOOM L6 Editor 2.0.0 ("App
+version is too old"); Editor 2.1.0 shows Device Version 1.20.
+
+11. Not yet checked
+- The full card test with 0.4.0 installed, its file sizes in detail and
+  the test's pass thresholds.

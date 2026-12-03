@@ -6,6 +6,7 @@ windows, compiled worker/manager and modeled synchronous files/queues. The
 harness schedules windows within a logical callback; it does not run full DSP,
 boot, RTOS, SD/DMA or install a patch.
 """
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE,UC_PROT_NONE,UC_PROT_ALL
 from unicorn import arm_const as A
@@ -30,9 +31,9 @@ from verify_scheduling_boundaries import stop
 
 FILE_QUEUE=0x21032010
 FILE_TASK=0x21033200
-DEEP_STUBS=(0x80008a60,0x8001e4d8,0x80007c20,0x80008a70,0x8000b320,0x8000b330,
-    0x8000b698,0x8000acf0,0x8000b9b8,0x80008a80,0x80008880,0x80008890,0x800068c8,
-    0x8000bab8,0x8000bbe8,0x80020360,0x80006968,0x80006740,0x8000ac00)
+DEEP_STUBS=(S(0x80008a60),S(0x8001e4d8),S(0x80007c20),S(0x80008a70),S(0x8000b320),S(0x8000b330),
+    S(0x8000b698),S(0x8000acf0),S(0x8000b9b8),S(0x80008a80),S(0x80008880),S(0x80008890),S(0x800068c8),
+    S(0x8000bab8),S(0x8000bbe8),S(0x80020360),S(0x80006968),S(0x80006740),S(0x8000ac00))
 
 class IntegrationRig(LifeRig):
     elf_path=ROOT/'src/capture/capture-only.elf'
@@ -70,46 +71,46 @@ class IntegrationRig(LifeRig):
         m.uc.mem_write(DESC,struct.pack('<10I',*arenas,SLOTS,count,self.session,QHANDLE))
         m.uc.mem_write(CONFIG,struct.pack('<5I',4096,1,4,1,25)) # experimental budgets
         m.uc.mem_map(0xe000e000,0x1000)
-        for addr,value in ((TASK,PRODUCER),(SCHEDULER,0),(0x801f8f38,QHANDLE),
-                (0x801f8f2c,FILE_QUEUE),(0x80446dc0,CONTROL_TASK),(0x80446894,0x21033300),
-                (B+0x53e8,self.capacity),(B+0x53c8,0x2022a791)):
+        for addr,value in ((TASK,PRODUCER),(SCHEDULER,0),(S(0x801f8f38),QHANDLE),
+                (S(0x801f8f2c),FILE_QUEUE),(S(0x80446dc0),CONTROL_TASK),(S(0x80446894),0x21033300),
+                (B+0x53e8,self.capacity),(B+0x53c8,S(0x2022a791))):
             put32(m,addr,value)
         put32(m,C+0x440,0x557);m.uc.mem_write(TARGET,b'\xff')
         self.files={h:bytearray() for h in range(1,8)};self.cursor={h:0 for h in range(1,8)}
         # Public synchronous I/O is modeled. Stock and extra files share one CPU,
         # but use distinct handles and independent format/lifecycle state.
-        m.hooks.update({0x800622b0:self.io_write,0x80060620:self.io_read,
-            0x8005f168:self.io_seek,0x8005ef40:self.io_info,
-            0x800763d8:self.kernel_send,0x800483a8:self.receive,
-            0x80076950:lambda a:1,0x80010150:lambda a:0,
-            0x800376a0:lambda a:WriterRig.request(self,a)})
+        m.hooks.update({S(0x800622b0):self.io_write,S(0x80060620):self.io_read,
+            S(0x8005f168):self.io_seek,S(0x8005ef40):self.io_info,
+            S(0x800763d8):self.kernel_send,S(0x800483a8):self.receive,
+            S(0x80076950):lambda a:1,S(0x80010150):lambda a:0,
+            S(0x800376a0):lambda a:WriterRig.request(self,a)})
         for fn in DEEP_STUBS:m.hooks[fn]=lambda a:0
-        del m.hooks[0x800483f8] # compiled sender must own both queue paths
+        del m.hooks[S(0x800483f8)] # compiled sender must own both queue paths
         # Deep file registration is modeled; original start/stop setters and
         # queue dispatch execute. This checkpoint is NOT a device admission hook.
-        self.redirect(0x8000b650,'ct_emulator_admit',always=True)
+        self.redirect(S(0x8000b650),'ct_emulator_admit',always=True)
         for addr,name in ENTRIES.items():self.redirect(addr,name)
-        self.redirect(0x800483f8,'ct_queue_send')
+        self.redirect(S(0x800483f8),'ct_queue_send')
         for addr,name in HOOKS.items():
             self.redirect(addr,'emulator_audio_outer_hook' if name=='emulator_outer_hook' else name)
-        self.redirect(0x8001078e,'emulator_audio_return_hook')
+        self.redirect(S(0x8001078e),'emulator_audio_return_hook')
         # Root public-request branches use the same explicit status fixtures as
         # existing transport tests. They must not alter audio history state.
-        for fn in (0x80007ad0,0x80006958):m.hooks[fn]=lambda a:0
-        m.hooks[0x8000ad10]=lambda a:1
+        for fn in (S(0x80007ad0),S(0x80006958)):m.hooks[fn]=lambda a:0
+        m.hooks[S(0x8000ad10)]=lambda a:1
         def create(a):
             self.creates.append(a[:6])
             assert a[0]==self.syms['native_worker_entry'] and a[2:5]==[4096,WORKER,1]
             if create_failure:return 0xffffffff
             put32(m,a[5],HANDLE);return 1
-        m.hooks[0x80076c60]=create
+        m.hooks[S(0x80076c60)]=create
         # Ordinary file setup/header generation is explicit, not a full record
         # initialization. All reader/producer/queued-write/finalizer bodies run.
         for index,ch in STREAMS:
             h=self.handles[index]
-            m.invoke(0x8000fb68,[0,48000,ch,32]);put32(m,0x21031000,512)
+            m.invoke(S(0x8000fb68),[0,48000,ch,32]);put32(m,0x21031000,512)
             m.uc.mem_write(m.stack,struct.pack('<3I',0,0x21031000,512))
-            assert m.invoke(0x8000fc68,[h,0,0,0x801f8ee0])==0
+            assert m.invoke(S(0x8000fc68),[h,0,0,S(0x801f8ee0)])==0
 
     def redirect(self,address,name,always=False):
         def hook(uc,a,size,u):
@@ -143,7 +144,7 @@ class IntegrationRig(LifeRig):
         self.m.uc.mem_write(a[1],queue.pop(0));return 0
     def dispatch_all(self):
         previous=word(self.m,TASK);put32(self.m,TASK,CONTROL_TASK)
-        try:self.m.invoke(0x80034bc8,[])
+        try:self.m.invoke(S(0x80034bc8),[])
         finally:put32(self.m,TASK,previous)
 
     def boot(self,release=False):
@@ -154,9 +155,9 @@ class IntegrationRig(LifeRig):
         return result
     def ready(self):self.drive(lambda:self.mstate()==LIVE)
     def request(self,ui=0):
-        request_setup(self.m,ui);self.m.hooks[0x800763d8]=self.kernel_send
+        request_setup(self.m,ui);self.m.hooks[S(0x800763d8)]=self.kernel_send
         if not ui:self.queued_record=True
-        self.m.invoke(0x80034f40,[0xffffffff])
+        self.m.invoke(S(0x80034f40),[0xffffffff])
     def begin_recording(self,delay=0):
         self.request()
         for _ in range(delay):self.audio_call()
@@ -165,8 +166,8 @@ class IntegrationRig(LifeRig):
     def audio_call(self):
         before=list(self.calls);self.audio_active=True;position=self.audio_cursor
         try:
-            self.m.uc.reg_write(A.UC_ARM_REG_R0,0x2022a791)
-            self.window(0x8001078a,0x8001078c) # before original BLX; DSP windows below
+            self.m.uc.reg_write(A.UC_ARM_REG_R0,S(0x2022a791))
+            self.window(S(0x8001078a),S(0x8001078c)) # before original BLX; DSP windows below
             inputs=[[(self.sequence+i+c-32)/2048 for i in range(64)] for c in range(10)]
             pad_l=[(self.sequence+i)/4096 for i in range(64)]
             pad_r=[-(self.sequence+i+16)/4096 for i in range(64)]
@@ -178,11 +179,11 @@ class IntegrationRig(LifeRig):
             assert self.raw(MIX)==packed([v*2**31 for v in left+right])
             self.gain(.5);self.stock_staging()
             for c in range(10):self.floats(B+0xc10+c*256,[v*2**31 for v in inputs[c]])
-            self.window(0x20227622,0x20227626)
+            self.window(S(0x20227622),S(0x20227626))
             self.m.uc.reg_write(A.UC_ARM_REG_R11,B)
-            self.window(0x20229b82,0x2022a77a)
+            self.window(S(0x20229b82),S(0x2022a77a))
             assert self.raw(B+0x10,2560)==clean
-            self.window(0x8001078e,0x80010792) # matching original post-BLX continuation
+            self.window(S(0x8001078e),S(0x80010792)) # matching original post-BLX continuation
             self.audio_cursor=word(self.m,B+0x53e4);self.sequence+=64
             assert self.audio_cursor==(position+64)%self.capacity and self.calls==before
             if self.queued_record:

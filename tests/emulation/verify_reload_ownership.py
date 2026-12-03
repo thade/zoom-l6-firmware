@@ -2,6 +2,7 @@
 """Compiled two-branch reload ownership plus original stock reload/UI bodies.
 The harness supplies tagged envelopes and task-local attribution; no queue patch.
 """
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE
 from verify_work_ownership import Rig as LedgerRig,LEDGER,REQUEST,OUT,OK,BUSY,STALE,CONFLICT,FAULT,FULL,F
@@ -47,7 +48,7 @@ class Integrated(ReloadRig):
         def returned(uc,a,n,u):
             assert self.protocol.on('complete',self.current)==OK
             self.current=None
-        self.m.uc.hook_add(UC_HOOK_CODE,returned,begin=0x800362b6,end=0x800362b6)
+        self.m.uc.hook_add(UC_HOOK_CODE,returned,begin=S(0x800362b6),end=S(0x800362b6))
     def enqueue(self,a):
         e=self.protocol.envelope(self.root,WORKER)
         result=super().enqueue(a)

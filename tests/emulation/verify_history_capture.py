@@ -4,6 +4,7 @@
 All access is deliberately serialized. Original range getters are tested in
 separate suites; monotonic sample labels here are explicit harness inputs.
 """
+from stock_target import S
 import hashlib,json,struct
 from verify_extra_lifecycle import LifeRig
 from verify_extra_capture import STATE,ELF
@@ -195,7 +196,7 @@ def main():
         if block==16:
             put32(sm,C+0x20+40,stock.position)
             put32(sm,STOP_SAVED,(stock.position+17)%128)
-            stock.window(0x8000b732,0x8000b73a)
+            stock.window(S(0x8000b732),S(0x8000b73a))
             assert r.end(1041)==0
         stock.produce();stock.drain()
         if block>=1:assert r.pump()==(0 if block==16 else 11)

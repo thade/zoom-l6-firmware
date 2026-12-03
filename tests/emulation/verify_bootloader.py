@@ -5,6 +5,8 @@ over a modelled 4 MiB flash (erase sets 0xff, programming clears bits), a
 modelled A:\\L6.BIN and modelled GPIO data registers. Modelled, not executed:
 the serial-flash and SD drivers, the filesystem and the RTOS locks.
 
+The stock and release images are those of the targeted version (L6_STOCK:
+v1.10 and 0.3.1, or v1.20 and 0.4.0).
 Needs Reference/flash-backup/ (experiment 39); without it the suite is skipped.
 Zoom's bootloader is read from there and never written anywhere else.
 """
@@ -14,7 +16,8 @@ from unicorn import Uc,UC_ARCH_ARM,UC_MODE_THUMB,UC_HOOK_CODE
 from unicorn.arm_const import UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3,UC_ARM_REG_SP,UC_ARM_REG_LR,UC_ARM_REG_PC
 ROOT=Path(__file__).resolve().parents[2]
 BACKUPS=sorted((ROOT/'Reference/flash-backup').glob('l6-flash-*.bin'))
-STOCK=ROOT/'Reference/L6_v1.10_E/L6.BIN'
+import stock_target
+STOCK=stock_target.SOURCE   # Zoom's image for the targeted version (L6_STOCK)
 BOOT_SHA='21bad1390601e5833eec2b892f064d28f40494d5c747bb21023732cb44c1e00b'   # BOOT region of the backup
 BASE,LEN=0x81d8e000,0x3bc00                 # load address and length from the IVT's boot data
 REGS=[UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3]
@@ -100,7 +103,7 @@ def main():
     from build_master_trial import trial
     backup=BACKUPS[-1].read_bytes();assert hashlib.sha256(backup[:0x65000]).hexdigest()==BOOT_SHA,'unexpected bootloader'
     stock=STOCK.read_bytes();assert digest(stock)==STOCK_SHA
-    hang=candidate(stock)[0];release=trial('release')[0]
+    hang=candidate(stock)[0];release=trial('release' if stock_target.VERSION=='1.20' else 'release_0_3_1')[0]
     span=lambda f:bytes(f[REGIONS[0]:REGIONS[1]])
     cases=[]
     def passed(case,**d):cases.append(dict(case=case,**d))

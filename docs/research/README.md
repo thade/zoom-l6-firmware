@@ -22,6 +22,7 @@ Read these to understand the release ([architecture](../architecture.md)):
 | [record_events_findings.txt](record_events_findings.txt), [scheduler_exclusion_findings.txt](scheduler_exclusion_findings.txt) | The recorder's state byte and RecPlayCtl busy word |
 | [firmware_integration_findings.txt](firmware_integration_findings.txt) | The firmware container and update format (written before any image was built) |
 | [bootloader_findings.txt](bootloader_findings.txt) | The bootloader from the flash backup: the PLAY/STOP decision, loading MAIN, the SD update and its marker (the basis of experiment 18's recovery test) |
+| [firmware_v120_findings.txt](firmware_v120_findings.txt) | Zoom's v1.20 against v1.10: the container, the moved scatter records and RAM, every release address in v1.20, the switch bytes (2 December 2026; addresses in this note are both versions) |
 
 ## Reviews
 

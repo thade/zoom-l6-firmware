@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline original pad control flow + compiled adapters. No hardware access."""
+from stock_target import S
 import hashlib
 import json
 import struct
@@ -9,7 +10,7 @@ from verify_firmware_workflow import VOLUME, put32
 from verify_record_catalogue import putstr, getstr
 
 SETTINGS='A:\\SOUND_PAD\\L6PADSETTING.ZST'
-CONFIG=0x80440dc8
+CONFIG=S(0x80440dc8)
 TEMP=0x21004000
 
 
@@ -24,14 +25,14 @@ class StockRig(Rig):
             m.uc.mem_write(CONFIG+0x329+pad,bytes([60+pad]))
         # Keep original control, parameter, path and sampler-state instructions.
         # Intercept only external audio-engine work and RTOS primitives here.
-        for fn in (0x80076950,0x800763d8,0x80002d08,0x8000efe8,
-                   0x800368a8,0x800367b8,0x80036818,0x800367e8,0x800368d8,
-                   0x80036800,0x80036938,0x80036950,0x800368f0,0x80036908,
-                   0x80036920,0x800366f8,0x80036860,0x80002ae0,0x80002b20,
-                   0x80002b10,0x80002af8,0x80002b18,0x800368c0,0x800369a8):
+        for fn in (S(0x80076950),S(0x800763d8),S(0x80002d08),S(0x8000efe8),
+                   S(0x800368a8),S(0x800367b8),S(0x80036818),S(0x800367e8),S(0x800368d8),
+                   S(0x80036800),S(0x80036938),S(0x80036950),S(0x800368f0),S(0x80036908),
+                   S(0x80036920),S(0x800366f8),S(0x80036860),S(0x80002ae0),S(0x80002b20),
+                   S(0x80002b10),S(0x80002af8),S(0x80002b18),S(0x800368c0),S(0x800369a8)):
             m.hooks[fn]=lambda a:0
-        m.hooks[0x8000f0b0]=self.parse_wav
-        m.hooks[0x8005ec30]=self.tell
+        m.hooks[S(0x8000f0b0)]=self.parse_wav
+        m.hooks[S(0x8005ec30)]=self.tell
         # The actual stock format validator and sample-loader control flow run.
         for index,name in ((10,'snapshot'),(11,'assign'),(12,'restore'),(13,'save')):
             put32(m,PORT+index*4,m.symbols['od_stock_'+name]|1)
@@ -101,7 +102,7 @@ class StockRig(Rig):
         result=self.m.invoke(self.m.symbols['od_promote'],[STATE,PORT,JOB])
         assert all(bytes(self.files[p])==b for p,b in originals.items())
         # Loaded samples retain file handles by design. All other handles close.
-        active={struct.unpack('<I',self.m.uc.mem_read(0x807348d0+pad*0x22c+4,4))[0] for pad in range(4)}-{0}
+        active={struct.unpack('<I',self.m.uc.mem_read(S(0x807348d0)+pad*0x22c+4,4))[0] for pad in range(4)}-{0}
         assert set(self.handles)==active,(self.handles,active)
         assert not self.locked
         return STATUS[result]
@@ -114,7 +115,7 @@ def main():
     def passed(case,**data):results.append({'case':case,'passed':True,**data})
     r=StockRig();expected=[]
     preserved_tail=bytes(range(256))*4
-    r.m.uc.mem_write(0x80445524+0xc34,preserved_tail)
+    r.m.uc.mem_write(S(0x80445524)+0xc34,preserved_tail)
     parameters=[bytes(r.m.uc.mem_read(CONFIG+x,4)) for x in (0xfc4,0xfc8,0x329)]
     for n in range(1,7):
         path=r.take(n);expected.insert(0,path)
@@ -132,7 +133,7 @@ def main():
     for adapter in (False,True):
         r=StockRig();p=r.take(1);dest='A:\\SOUND_PAD\\PAD1\\OD_TEST.WAV'
         r.files[dest]=bytearray(r.files[p]);putstr(r.m,TEMP,dest)
-        assert r.m.invoke(0x80008dd8,[0,TEMP,0])==0
+        assert r.m.invoke(S(0x80008dd8),[0,TEMP,0])==0
         r.reject_load=True
         if adapter:
             _,prior=r.snapshot(0);r.m.uc.mem_write(TEMP+0x400,prior);putstr(r.m,TEMP,dest)
@@ -141,7 +142,7 @@ def main():
         else:
             # Machine.invoke supports four register arguments; fifth stack value
             # is zero from the untouched stack fixture for the stock call.
-            result=r.m.invoke(0x8004b760,[TEMP,0,0,1])
+            result=r.m.invoke(S(0x8004b760),[TEMP,0,0,1])
             assert result==0
         assert r.paths()[0]=='NO ASSIGN'
         passed('late_load_failure_'+('adapter_rejects' if adapter else 'stock_returns_success'),result=result)
@@ -177,32 +178,32 @@ def main():
     # Convenience save's comparison cache masks a retry after failed disk output.
     r=StockRig();putstr(r.m,CONFIG+0x798,'A:\\SOUND_PAD\\PAD1\\CHANGED.WAV')
     r.fail=('settings_write',1,'error')
-    assert r.m.invoke(0x80006b18,[])!=0
+    assert r.m.invoke(S(0x80006b18),[])!=0
     first=r.counts['settings_write'];r.fail=None
-    assert r.m.invoke(0x80006b18,[])==0 and r.counts['settings_write']==first
+    assert r.m.invoke(S(0x80006b18),[])==0 and r.counts['settings_write']==first
     assert r.save()==0 and r.counts['settings_write']>first
     passed('forced_verified_save_avoids_false_success_on_retry')
 
     for kind in ('short','close'):
         r=StockRig();r.fail=('settings_write',2,'short') if kind=='short' else ('settings_close',1,'error')
-        result=r.m.invoke(0x8004b598,[0x80445524])
+        result=r.m.invoke(S(0x8004b598),[S(0x80445524)])
         assert result==0
         passed('stock_settings_writer_ignores_'+kind,result=result)
 
     r=StockRig();assert r.promote(r.take(1))=='ok'
-    r.m.uc.mem_write(0x807348d0,b'\x00\x00\x00\x00')
+    r.m.uc.mem_write(S(0x807348d0),b'\x00\x00\x00\x00')
     assert r.snapshot(0)[0]==1
     passed('snapshot_rejects_path_without_loaded_sample')
     r=StockRig();assert r.promote(r.take(1))=='ok'
-    putstr(r.m,0x807348d0+0x20,'A:\\SOUND_PAD\\PAD1\\WRONG.WAV')
+    putstr(r.m,S(0x807348d0)+0x20,'A:\\SOUND_PAD\\PAD1\\WRONG.WAV')
     assert r.snapshot(0)[0]==1
     passed('snapshot_rejects_runtime_path_mismatch')
 
     r=StockRig();p=r.take(1)
-    assert r.m.invoke(0x800075a8,[1])==0
-    assert struct.unpack('<I',r.m.uc.mem_read(0x801f8ed8,4))[0]==1
+    assert r.m.invoke(S(0x800075a8),[1])==0
+    assert struct.unpack('<I',r.m.uc.mem_read(S(0x801f8ed8),4))[0]==1
     assert r.promote(p)=='ok'
-    assert struct.unpack('<I',r.m.uc.mem_read(0x801f8ed8,4))[0]==0
+    assert struct.unpack('<I',r.m.uc.mem_read(S(0x801f8ed8),4))[0]==0
     passed('stock_assignment_clears_outer_busy_boolean_not_nestable')
 
     report={'passed_groups':len(results),'results':results,

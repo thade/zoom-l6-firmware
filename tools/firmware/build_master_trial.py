@@ -5,8 +5,11 @@ experiment, byte for byte. No device access.
 Every installed mode must reproduce its image's hash exactly and is pinned
 to the commit or tag its image was built from (24-26, 28-30, 32-41 and 43
 were installed, 37 and 39 being diagnostic builds; 27 and 31 were prepared
-and superseded before installation). `release` is pinned to v0.3.1; a new
-release builds the current sources until its image is installed and pinned.
+and superseded before installation). Modes up to 0.3.1 use Zoom's v1.10;
+`release` (0.4.0) and `trial_0_4_0` use v1.20 (the `stock` key; the builder
+runs itself again with L6_STOCK set to match). `release` is pinned to
+v0.4.0; a new release builds the current sources until its image is
+installed and pinned.
 
 reference    (24) pad 1 plays the last take's master
 chain        (25) pads 1-4 play the last four takes, newest on pad 1
@@ -27,7 +30,10 @@ flash_diag   (39) diagnostic: firmware-written anchors, the status query and fla
 release_0_2_0 (40) version 0.2.0: 38 with the anchors written by the firmware
 release_0_3_0 (41) version 0.3.0: 40 with the two AUX output limiters linked in stereo (two DSP call sites)
 stack_diag   (42) diagnostic: the release with the status query and the task stack headroom (schema 8)
-release      (43) version 0.3.1: 41 with the switch holds staying armed past 24.9 days of uptime (default)
+release_0_3_1 (43) version 0.3.1: 41 with the switch holds staying armed past 24.9 days of uptime
+tree_0_3_1   (43) the current sources built for v1.10: must give the 0.3.1 image
+release      (44) version 0.4.0: 0.3.1 made from Zoom's v1.20, pinned to v0.4.0 (default)
+trial_0_4_0  (44) diagnostic: 0.4.0 with the status query
 
 Writes the trial image and the anchor file: a short silent 48 kHz stereo
 32-bit float WAV with the same 512-byte header layout as the extra files the
@@ -35,8 +41,9 @@ stock validator and loader accepted in experiment 21. Images before 39 need
 it copied to A:\\SOUND_PAD\\PADn\\MASTER.WAV for each pad; from 39 the
 firmware writes the same file itself.
 """
-import argparse,contextlib,io,json,struct,subprocess,sys,tarfile,tempfile
+import argparse,contextlib,io,json,os,struct,subprocess,sys,tarfile,tempfile
 from pathlib import Path
+import stock_target
 from build_deployment_probe import ROOT,SOURCE,STOCK_SHA,validate,digest,write_manifest
 from build_master_ref import build
 from build_simple_trial import assemble,require
@@ -45,6 +52,10 @@ from plan_master_ref import plan
 ANCHOR_FRAMES=4800   # 0.1 s of silence
 PINNED_SOURCES=('src/capture/master','src/capture/hook_macros.inc','src/capture/retention.h',
                 'src/diagnostics/health_hooks.S','tests/fixtures/capture_source_reuse.ld')
+def pinned_sources(m):
+    """The paths a pinned mode's commit is archived with: the v1.20 link
+    layout too for modes made from v1.20 (older tags do not have it)."""
+    return PINNED_SOURCES+(('tests/fixtures/capture_source_reuse_v120.ld',) if m.get('stock')=='1.20' else ())
 D='deployment/'
 # Each mode: its experiment, output folder and image name, the commit its
 # sources are pinned to and the image hash that must come out (installed or
@@ -118,9 +129,25 @@ MODES=dict(
     # 2026, the holds and a take checked after start-up. Pinned to the v0.3.1
     # tag; without git history (a ZIP download, a shallow clone) it builds
     # from the working tree instead, held to the same published hash.
-    release=dict(experiment=43,out=ROOT/D/'43_release',image='release',pin='v0.3.1',tree_fallback=True,pads=4,trial=False,
-                 minimum=True,history=True,stereo=True,switch=True,chain_switch=True,anchors=True,link=True,version='0.3.1',
-                 sha='39273f1dc1b190fed18f29d7a0500906bd437161e331257f711b02d250a3fa4a'),
+    release_0_3_1=dict(experiment=43,out=ROOT/D/'43_release',image='release',pin='v0.3.1',tree_fallback=True,pads=4,trial=False,
+                       minimum=True,history=True,stereo=True,switch=True,chain_switch=True,anchors=True,link=True,version='0.3.1',
+                       sha='39273f1dc1b190fed18f29d7a0500906bd437161e331257f711b02d250a3fa4a'),
+    # The port check: the current sources built for v1.10 must still give the
+    # 0.3.1 image byte for byte, so the v1.20 port changed only addresses.
+    tree_0_3_1=dict(experiment=43,out=ROOT/D/'43_tree',image='release',pads=4,trial=False,
+                    minimum=True,history=True,stereo=True,switch=True,chain_switch=True,anchors=True,link=True,version='0.3.1',
+                    sha='39273f1dc1b190fed18f29d7a0500906bd437161e331257f711b02d250a3fa4a'),
+    # Release 0.4.0: 0.3.1 made from Zoom's v1.20 (stock_target.py), the
+    # same features; installed 3 December 2026 and checked on the mixer.
+    # Pinned to the v0.4.0 tag; without git history it builds from the
+    # working tree instead, held to the same published hash.
+    release=dict(experiment=44,out=ROOT/D/'44_release',image='release',stock='1.20',pin='v0.4.0',tree_fallback=True,pads=4,trial=False,
+                 minimum=True,history=True,stereo=True,switch=True,chain_switch=True,anchors=True,link=True,version='0.4.0',
+                 sha='dc1d9d9fb7d3e01467326e9fe18f70d84fe0f3d03f721dc198159f29d606e763'),
+    # Diagnostic: 0.4.0 with the status query, for checking the port on the
+    # mixer.
+    trial_0_4_0=dict(experiment=44,out=ROOT/D/'44_trial',image='trial',stock='1.20',pads=4,minimum=True,
+                     history=True,stereo=True,switch=True,chain_switch=True,anchors=True,link=True),
     # Diagnostic: the release with the status query, which reports the stack
     # headroom of the stock recorder, Main and MIDI tasks and of the worker,
     # and the least stack each hook found free. Built from the current
@@ -135,7 +162,7 @@ def trial_elf(m):
     read (no git history); its hash check then decides."""
     def current():return build(trial=m.get('trial',True),stereo=m.get('stereo',False),diag=m.get('diag',False),flash=m.get('flash',False),link=m.get('link',False),stack=m.get('stack',False))
     if 'pin' not in m:yield current();return
-    try:archive=subprocess.run(['git','archive',m['pin'],*PINNED_SOURCES],cwd=ROOT,capture_output=True,check=True).stdout
+    try:archive=subprocess.run(['git','archive',m['pin'],*pinned_sources(m)],cwd=ROOT,capture_output=True,check=True).stdout
     except (OSError,subprocess.CalledProcessError):
         if not m.get('tree_fallback'):raise
         print(f"note: {m['pin']} not available (no git history or tags); building the working tree, "
@@ -153,7 +180,7 @@ def anchor():
     return bytes(h)+bytes(payload)
 
 def trial(mode='reference'):
-    m=MODES[mode]
+    m=MODES[mode];stock_target.require_version(m.get('stock','1.10'))
     stock=SOURCE.read_bytes();require(digest(stock)==STOCK_SHA,'unsupported stock firmware')
     validate(stock)
     diagnostic=m.get('trial',True)
@@ -172,12 +199,12 @@ def trial(mode='reference'):
         minimum_take_seconds=2 if m.get('minimum') else None,
         take_history=m.get('history',False),stereo_aux=m.get('stereo',False),
         aux_switch=m.get('switch',False),chain_switch=m.get('chain_switch',False),anchors_written=m.get('anchors',False),linked_aux_limiters=m.get('link',False),status='built',expected_sha256=m.get('sha'),trial_sha256=digest(data),
-        stock_sha256=STOCK_SHA,elf_sha256=elf_sha,patches=t['patches'],DSP_patches=t['DSP_patches'],
+        stock_version=stock_target.VERSION,stock_sha256=STOCK_SHA,elf_sha256=elf_sha,patches=t['patches'],DSP_patches=t['DSP_patches'],
         metadata_edits=p['edits'],code_bytes=len(p['code']),globals_bytes=t['globals_bytes'],
         spare_bytes=t['packing']['spare_bytes'],
         code_start=names['placement_code_start'],code_end=names['placement_load_end'],
         globals_start=names['placement_globals_start'],globals_end=names['placement_globals_end'],
-        code_source=p['code_source'],worker_stack_words=2048,diagnostics=diagnostic,native_capacity_frames=240000,files_created=False,
+        code_source=p['code_source'],worker_stack_words=2048,diagnostics=diagnostic,native_capacity_frames=stock_target.TARGET['ring_frames'],files_created=False,
         anchor=dict(card_path=pads[0],card_paths=pads,bytes=len(wav),sha256=digest(wav),
                     format='48 kHz stereo 32-bit float, 0.1 s silence, 512-byte header',
                     written_by='the firmware, while the chain is on' if m.get('anchors') else 'the installer'),
@@ -186,7 +213,7 @@ def trial(mode='reference'):
                   else '6F/6E kind7 schema7 (chain, anchors, flash counters) and kind8 flash reads' if m.get('flash')
                   else '6F/6E kind7 schema8; schema 5 with task stack headroom and the hooks\' least free stack in place of the AUX gain rows' if m.get('stack')
                   else '6F/6E kind7 schema6; schema 5 with the panel switch diagnostics in place of the AUX gain rows' if m.get('diag')
-                  else '6F/6E kind7 schema5; as schema 4 plus the AUX mode, toggles and refusals' if mode=='switch'
+                  else '6F/6E kind7 schema5; as schema 4 plus the AUX mode, toggles and refusals' if mode in ('switch','trial_0_4_0')
                   else '6F/6E kind7 schema4; as schema 3 plus the AUX1 and AUX2 gain rows' if mode=='stereo'
                   else '6F/6E kind7 schema3; as schema 2 plus history written/failed/status/entries and pad files played' if mode=='history'
                   else '6F/6E kind7 schema2; recorder/worker/handoff/heap words, chain mask and each pad\'s saved take'),
@@ -224,6 +251,9 @@ def trial(mode='reference'):
 def main():
     a=argparse.ArgumentParser(description=__doc__);a.add_argument('mode',nargs='?',choices=MODES,default='release')
     mode=a.parse_args().mode;m=MODES[mode];out=m['out']
+    wanted=m.get('stock','1.10')
+    if stock_target.VERSION!=wanted:   # one stock version per process: run again for this mode's
+        os.execve(sys.executable,[sys.executable,*sys.argv],{**os.environ,'L6_STOCK':wanted})
     data,wav,report,_=trial(mode)
     for path,content in ((out/m['image']/'L6.BIN',data),(out/'anchor'/'MASTER.WAV',wav)):
         path.parent.mkdir(parents=True,exist_ok=True)

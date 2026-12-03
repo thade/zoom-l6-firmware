@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Native ABI adapter tests; task scheduling and delay completion are fixtures."""
+from stock_target import S
 import json
 import struct
 from verify_manager_boot import ColdRig
@@ -13,8 +14,8 @@ from verify_pad_protocol import ROOT
 WORKER=0x2201f000
 CONFIG=0x21036000
 HANDLE=0x21037000
-SCHEDULER=0x801f9048
-MAIN_SLOT=0x80446da4
+SCHEDULER=S(0x801f9048)
+MAIN_SLOT=S(0x80446da4)
 MAIN_HANDLE=0x21037100
 
 
@@ -33,7 +34,7 @@ class WorkerRig(ColdRig):
             assert a[0]==self.syms['native_worker_entry'] and a[2:5]==[4096,WORKER,1]
             assert a[5]==WORKER+self.wlayout[1]
             put32(self.m,a[5],HANDLE);return 1
-        self.m.hooks[0x80076c60]=create
+        self.m.hooks[S(0x80076c60)]=create
 
     def release(self):
         previous=word(self.m,TASK);put32(self.m,TASK,MAIN_HANDLE)
@@ -65,7 +66,7 @@ class WorkerRig(ColdRig):
             if len(delays)==count:
                 self.m.reached_return=True;self.m.uc.emu_stop()
             return 0
-        self.m.hooks[0x80074158]=delay
+        self.m.hooks[S(0x80074158)]=delay
         previous=word(self.m,TASK);put32(self.m,TASK,HANDLE)
         try:self.m.invoke(self.syms['native_worker_entry'],[WORKER])
         finally:put32(self.m,TASK,previous)
@@ -106,12 +107,12 @@ def main():
     passed('uncertain_close_keeps_blocked_manager_and_worker_does_not_retry')
 
     for failed_allocation in (1,2):
-        r=WorkerRig();del r.m.hooks[0x80076c60]
+        r=WorkerRig();del r.m.hooks[S(0x80076c60)]
         allocations=[];freed=[]
         def allocate(a):
             allocations.append(a[0]);return 0 if len(allocations)==failed_allocation else 0x21038000
-        r.m.hooks[0x8006de78]=allocate
-        r.m.hooks[0x80073f48]=lambda a:freed.append(a[0])
+        r.m.hooks[S(0x8006de78)]=allocate
+        r.m.hooks[S(0x80073f48)]=lambda a:freed.append(a[0])
         # Original task-creation failure path executes, including its rollback.
         assert r.boot()==13 and not r.calls
         assert allocations==([16384] if failed_allocation==1 else [16384,148])
@@ -122,7 +123,7 @@ def main():
         assert r.boot()==12  # Do not implicitly reinitialize after failed creation.
     passed('stock_task_creator_allocation_failures_leave_capture_closed_and_free_partial_stack')
 
-    r=WorkerRig();r.m.hooks[0x80076c60]=lambda a:1
+    r=WorkerRig();r.m.hooks[S(0x80076c60)]=lambda a:1
     assert r.boot()==13 and word(r.m,WORKER+r.wlayout[2])==3
     passed('success_without_task_handle_does_not_enable_worker')
 
@@ -133,7 +134,7 @@ def main():
     for reason in ('scheduler','queue','overlap','dirty'):
         r=WorkerRig()
         if reason=='scheduler':put32(r.m,SCHEDULER,1)
-        elif reason=='queue':put32(r.m,0x801f8f38,0)
+        elif reason=='queue':put32(r.m,S(0x801f8f38),0)
         elif reason=='overlap':put32(r.m,DESC,WORKER)
         else:put32(r.m,WORKER,1)
         assert r.boot()==12 and not r.creates and not r.calls

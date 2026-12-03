@@ -5,6 +5,7 @@ Entirely offline. Files are bytearrays; no SD, USB, MIDI, or flash access.
 Real stock filesystem wrappers and catalogue code execute; driver I/O, RTOS,
 audio selection, grouped persistence, qualification and exclusion are models.
 """
+from stock_target import S,MAIN_END,after_startup
 import copy
 import hashlib
 import json
@@ -28,10 +29,11 @@ class Emulator(Machine):
         self.uc=Uc(UC_ARCH_ARM,UC_MODE_THUMB | (UC_MODE_MCLASS if mclass else 0))
         if cpu_model is not None:self.uc.ctl_set_cpu_model(cpu_model)
         self.uc.mem_map(0x80000000,0x1000000)
-        self.uc.mem_map(0x20000000,0x40000)
+        self.uc.mem_map(S(0x20000000),0x40000)
         self.uc.mem_map(0x21000000,0x40000)
         self.uc.mem_map(0x10000000,0x10000)
-        self.uc.mem_write(0x80001000,IMAGE[0x200:0xb5ce4])
+        self.uc.mem_write(S(0x80001000),IMAGE[0x200:MAIN_END])
+        after_startup(self.uc)
         self.hooks={};self.installed=set();self.reached_return=False
         with ELF.open('rb') as f:
             elf=ELFFile(f)
@@ -65,25 +67,25 @@ class Rig:
         self.mode_offset=m.layout[9]
         for pad in range(4):
             base=BASE+pad*STRIDE
-            for fn in (0x8002a2e0,0x8002a428,0x8002a2c8):m.invoke(fn,[base])
+            for fn in (S(0x8002a2e0),S(0x8002a428),S(0x8002a2c8)):m.invoke(fn,[base])
             putstr(m,base+0x14,f'A:\\SOUND_PAD\\PAD{pad+1}')
             raw=bytearray(self.pad_size)
             raw[self.mode_offset:self.mode_offset+24]=struct.pack('<6I',pad,0x3f800000,pad+7,8,9,10)
             self.pads.append(bytes(raw))
         self.durable=copy.deepcopy(self.pads)
-        for i in range(24):m.uc.mem_write(0x801f9270+i*0x2c4,b'\xff')
+        for i in range(24):m.uc.mem_write(S(0x801f9270)+i*0x2c4,b'\xff')
         m.uc.mem_write(VOLUME+0x206,b'\x01')
         m.uc.mem_write(VOLUME+0x20c,struct.pack('<H',512))
         put32(m,VOLUME+0x258,TABLE)
-        for fn in (0x8001bf88,0x8002b130,0x8002b110,0x8002b100,
-                   0x80035180,0x80035190,0x800351b0,0x80035168,
-                   0x80032810,0x80001848,0x8001d9b0):m.hooks[fn]=lambda a:0
-        m.hooks[0x800670b0]=lambda a:VOLUME
-        m.hooks.update({0x800604e8:self.open,0x80060818:self.read,
-                        0x800624a8:self.write,0x8005c388:self.close,
-                        0x80008f00:lambda a:0})
-        ports=[0x8005ffe8,0x80060620,0x800622b0,0x8005c1f8,0x8005ef40,
-               0x80008ee8,0x80008dd8]
+        for fn in (S(0x8001bf88),S(0x8002b130),S(0x8002b110),S(0x8002b100),
+                   S(0x80035180),S(0x80035190),S(0x800351b0),S(0x80035168),
+                   S(0x80032810),S(0x80001848),S(0x8001d9b0)):m.hooks[fn]=lambda a:0
+        m.hooks[S(0x800670b0)]=lambda a:VOLUME
+        m.hooks.update({S(0x800604e8):self.open,S(0x80060818):self.read,
+                        S(0x800624a8):self.write,S(0x8005c388):self.close,
+                        S(0x80008f00):lambda a:0})
+        ports=[S(0x8005ffe8),S(0x80060620),S(0x800622b0),S(0x8005c1f8),S(0x8005ef40),
+               S(0x80008ee8),S(0x80008dd8)]
         for i,fn in enumerate((self.enter,self.leave,self.qualify,self.snapshot,
                                self.assign,self.restore,self.save,self.checkpoint)):
             addr=0x21000000+i*0x10;m.hooks[addr]=fn;ports.append(addr)
@@ -255,8 +257,8 @@ def main():
         if name=='chunk_overflow':struct.pack_into('<I',r.files[p],906,0xffffffff);expected='wav'
         if name=='name_traversal':p='A:\\RECORDER\\..\\MASTER.WAV'
         if name=='exclusive_collision':r.files['A:\\SOUND_PAD\\PAD1\\OD00000001.WAV']=bytearray(b'keep me');expected='io'
-        if name=='catalogue_full':r.m.hooks[0x80008ee8]=lambda a:1000;expected='catalogue'
-        if name=='file_info_failure':r.m.hooks[0x8005f0a0]=lambda a:0xffffd825;expected='io'
+        if name=='catalogue_full':r.m.hooks[S(0x80008ee8)]=lambda a:1000;expected='catalogue'
+        if name=='file_info_failure':r.m.hooks[S(0x8005f0a0)]=lambda a:0xffffd825;expected='io'
         if name=='busy':r.busy=True;expected='busy'
         if name=='corrupted_copy':r.copy_corruption=True;expected='io'
         if name=='owned_path':r.mutate_shared=True;expected='ok'
@@ -273,23 +275,23 @@ def main():
     # Source-path capture, completion status and RTOS/audio effects remain models.
     decoder=Cs(CS_ARCH_ARM,CS_MODE_THUMB|CS_MODE_MCLASS)
     callees={int(i.op_str[1:],16) for i in decoder.disasm(
-        IMAGE[0x8000b698-BIAS:0x8000b9b4-BIAS],0x8000b698) if i.mnemonic=='bl'}
+        IMAGE[S(0x8000b698)-BIAS:S(0x8000b9b4)-BIAS],S(0x8000b698)) if i.mnemonic=='bl'}
     for target,active,post_enabled,master_failure in [(-1,1,1,False),(-1,1,1,True),
                                                      (0,1,1,False),(-1,0,1,False),(-1,1,0,False)]:
         r=Rig();m=r.m;path=r.take(1);events=[]
         m.uc.mem_write(JOB,bytes(r.job_size))
         m.uc.mem_write(JOB,struct.pack('<iIII',target,1,0,1))
         putstr(m,JOB+m.layout[10],path);put32(m,0x21003000,0xffffffff)
-        m.uc.mem_write(0x801f8c48+0x2c,bytes([active]))
-        m.uc.mem_write(0x801f8c48+8,bytes([2,0,1,post_enabled,0]))
+        m.uc.mem_write(S(0x801f8c48)+0x2c,bytes([active]))
+        m.uc.mem_write(S(0x801f8c48)+8,bytes([2,0,1,post_enabled,0]))
         saved_hooks=dict(m.hooks)
         for fn in callees:m.hooks[fn]=lambda a:0
-        for fn in (0x80037dc0,0x80037d68,0x80002360,0x80037df0):m.hooks[fn]=lambda a:1
-        m.hooks[0x80037e98]=lambda a:0x1000+a[0]
-        m.hooks[0x80037e58]=lambda a:8192
+        for fn in (S(0x80037dc0),S(0x80037d68),S(0x80002360),S(0x80037df0)):m.hooks[fn]=lambda a:1
+        m.hooks[S(0x80037e98)]=lambda a:0x1000+a[0]
+        m.hooks[S(0x80037e58)]=lambda a:8192
         def finalize(a):events.append(('finalize',a[0]-0x1000));return 0
         def close_stream(a):
-            if a[0]>=0x80000000:return saved_hooks.get(0x8005c1f8,lambda a:0)(a)
+            if a[0]>=0x80000000:return saved_hooks.get(S(0x8005c1f8),lambda a:0)(a)
             stream=a[0]-0x1000;events.append(('close',stream))
             if stream==10 and master_failure:put32(m,JOB+4,0);return 0xffffd825
             return 0
@@ -297,18 +299,18 @@ def main():
             events.append(('postprocess',a[0]))
             put32(m,JOB+8,1)
             # Restore the real filesystem close wrapper before running the core.
-            m.hooks.pop(0x8005c1f8,None)
+            m.hooks.pop(S(0x8005c1f8),None)
             return 0x1234
-        m.hooks[0x8000ea08]=finalize;m.hooks[0x8005c1f8]=close_stream
-        m.hooks[0x800032b0]=postprocess
+        m.hooks[S(0x8000ea08)]=finalize;m.hooks[S(0x8005c1f8)]=close_stream
+        m.hooks[S(0x800032b0)]=postprocess
         # Hook at the BL itself, not at its target: the bridge calls the original
         # postprocessor target without recursing into this redirect.
         def redirect(uc,addr,size,_):
             events.append(('hook',addr))
-            uc.reg_write(UC_ARM_REG_LR,0x8000b97d)
+            uc.reg_write(UC_ARM_REG_LR,S(0x8000b97d))
             uc.reg_write(UC_ARM_REG_PC,m.symbols['od_emulator_after_postprocess'])
-        m.uc.hook_add(UC_HOOK_CODE,redirect,begin=0x8000b978,end=0x8000b978)
-        m.invoke(0x8000b698,[target&0xffffffff])
+        m.uc.hook_add(UC_HOOK_CODE,redirect,begin=S(0x8000b978),end=S(0x8000b978))
+        m.invoke(S(0x8000b698),[target&0xffffffff])
         result=struct.unpack('<I',m.uc.mem_read(0x21003000,4))[0]
         expected=0xffffffff if not active or not post_enabled else (1 if target>=0 else 3 if master_failure else 0)
         assert result==expected,(target,active,post_enabled,master_failure,result)
@@ -347,7 +349,7 @@ def main():
         if name=='catalogue_insert_failure':
             # Pad1 inserts through real stock code, then pad2 has no free slot.
             # Exercise a partially extended catalogue with unchanged selection.
-            r.m.hooks[0x8002aaa8]=lambda a:0xffffffff if a[0]==BASE+STRIDE else 20
+            r.m.hooks[S(0x8002aaa8)]=lambda a:0xffffffff if a[0]==BASE+STRIDE else 20
         if name=='later_pad_copy_failure':
             # First pad copies three blocks; fail at pad2's first write.
             r.fail=('write',4,'error')

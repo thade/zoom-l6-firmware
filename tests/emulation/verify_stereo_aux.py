@@ -6,6 +6,8 @@ on synthetic state. Proposed stereo coefficients are host memory writes, not a
 compiled/installed feature. ADC, EQ configuration, dynamics, DMA and DAC are not
 modeled. No generated firmware image, device access or dependency on a custom ELF.
 """
+from stock_target import S,MAIN_END,TARGET
+SCATTER=TARGET['scatter']
 import hashlib
 import json
 import struct
@@ -19,14 +21,14 @@ from unicorn.arm_const import (
 )
 from verify_pad_protocol import ROOT, IMAGE, BIAS
 
-B = 0x20010a48
-C = 0x20016f68
+B = S(0x20010a48)
+C = S(0x20016f68)
 INPUT = B + 0x10
 MATRIX = B + 0x5e34
 BUS = B + 0x33b8
-OUT = 0x20010648
-RETURN = 0x20000000
-STACK = 0x2003f000
+OUT = S(0x20010648)
+RETURN = S(0x20000000)
+STACK = S(0x2003f000)
 REGS = (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3)
 
 
@@ -38,11 +40,11 @@ class Rig:
     def __init__(self):
         self.uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
         self.uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_M7)
-        for address, size in ((0x80000000, 0x1000000), (0x20000000, 0x40000),
-                              (0x20220000, 0x10000), (0x21000000, 0x40000)):
+        for address, size in ((0x80000000, 0x1000000), (S(0x20000000), 0x40000),
+                              (S(0x20220000), 0x10000), (0x21000000, 0x40000)):
             self.uc.mem_map(address, size)
-        self.uc.mem_write(0x80001000, IMAGE[0x200:0xb5ce4])
-        self.uc.mem_write(0x20220000, IMAGE[0x800a9408-BIAS:0x800a9408-BIAS+0xd6dc])
+        self.uc.mem_write(S(0x80001000), IMAGE[0x200:MAIN_END])
+        self.uc.mem_write(S(0x20220000), IMAGE[SCATTER[0]-BIAS:SCATTER[0]-BIAS+SCATTER[2]])
         self.uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
         self.end = RETURN
         self.stopped = False
@@ -82,7 +84,7 @@ class Rig:
 
     def mix(self):
         # Original whole mixer function; zero synthetic EQ/ramp enable flags.
-        self.run(0x20224b90)
+        self.run(S(0x20224b90))
 
     def bus(self, row):
         return self.raw(BUS + row*256, 256)
@@ -99,15 +101,15 @@ def main():
     for channel, lane in enumerate((0, 1, 2, 4, 6, 8)):
         for aux in (0, 1):
             r = Rig()
-            assert r.run(0x80040ae8, [channel]) == lane
+            assert r.run(S(0x80040ae8), [channel]) == lane
             calls = []
 
             def ramp(uc, address, size, user):
                 calls.append((uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_S0)))
                 uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
 
-            r.uc.hook_add(UC_HOOK_CODE, ramp, begin=0x80010398, end=0x80010398)
-            r.run(0x8003d998, [channel, aux, 100])
+            r.uc.hook_add(UC_HOOK_CODE, ramp, begin=S(0x80010398), end=S(0x80010398))
+            r.run(S(0x8003d998), [channel, aux, 100])
             lanes = [lane] if channel < 2 else [lane, lane+1]
             assert [a for a, v in calls] == [MATRIX+(aux+2)*40+i*4 for i in lanes]
             assert len({v for a, v in calls}) == 1
@@ -137,9 +139,9 @@ def main():
                 r = Rig()
                 r.floats(C+0x70+lane*4, [1])  # unmuted
                 r.floats(C+0x98+lane*4, [.25])  # channel level
-                r.run(0x80002890, [lane, aux, post, 0])
-                r.run(0x80002878, [lane, aux, 100, 0])
-                level = struct.unpack('<f', IMAGE[0x8008c664-BIAS+27*4:0x8008c664-BIAS+28*4])[0]
+                r.run(S(0x80002890), [lane, aux, post, 0])
+                r.run(S(0x80002878), [lane, aux, 100, 0])
+                level = struct.unpack('<f', IMAGE[S(0x8008c664)-BIAS+27*4:S(0x8008c664)-BIAS+28*4])[0]
                 expected = level*(.25 if post else 1)
                 assert r.values(MATRIX+(aux+1)*40+lane*4, 1)[0] == expected
                 other = 2 if aux == 1 else 1
@@ -190,7 +192,7 @@ def main():
             r = Rig()
             r.floats(C+0x70+lane*4, [1])
             r.floats(C+0x98+lane*4, [.5])
-            r.run(0x8000d630, [lane, pan, 0, 1])
+            r.run(S(0x8000d630), [lane, pan, 0, 1])
             pan_l, pan_r = r.values(C+0xc0+lane*8, 2)
             main_l = r.values(MATRIX+lane*4, 1)[0]
             main_r = r.values(MATRIX+40+lane*4, 1)[0]
@@ -212,7 +214,7 @@ def main():
             for side in (lane, lane+1):
                 r.floats(C+0x70+side*4, [1])
                 r.floats(C+0x98+side*4, [.5])
-            r.run(0x8000cb70, [lane, pan, 0, 1])
+            r.run(S(0x8000cb70), [lane, pan, 0, 1])
             ll, lr, rl, rr = r.values(C+0xc0+lane*8, 4)
             assert lr == rl == 0
             assert (ll, rr) == {0: (1, 0), 64: (1, 1), 127: (0, 1)}[pan]
@@ -248,8 +250,8 @@ def main():
     # A subsequent stock setter can undo a one-time coefficient change.
     r = Rig()
     r.row(2, [0, 0, .5, 0, 0, 0, 0, 0, 0, 0])
-    r.run(0x80002890, [3, 1, 0, 0])
-    r.run(0x80002878, [3, 1, 100, 0])
+    r.run(S(0x80002890), [3, 1, 0, 0])
+    r.run(S(0x80002878), [3, 1, 100, 0])
     assert r.values(MATRIX+80+3*4, 1)[0] > 0
     passed('stock_control_update_overwrites_stereo_zero_so_persistent_binding_is_required')
 
@@ -265,7 +267,7 @@ def main():
     r.uc.reg_write(UC_ARM_REG_R6, OUT)
     r.uc.reg_write(UC_ARM_REG_S0, struct.unpack('<I', packed([-2147483648.0]))[0])
     r.uc.reg_write(UC_ARM_REG_S20, struct.unpack('<I', packed([2147483648.0]))[0])
-    r.run(0x202291a0, end=0x20229538)
+    r.run(S(0x202291a0), end=S(0x20229538))
     li, ri = [int(v)-1 for v in lout], [int(v)-1 for v in rout]
     assert r.raw(OUT+512, 256) == struct.pack('<64i', *li)
     assert r.raw(OUT+768, 256) == struct.pack('<64i', *ri)
@@ -274,7 +276,7 @@ def main():
 
     r.uc.reg_write(UC_ARM_REG_R8, 0x21000000)
     r.uc.reg_write(UC_ARM_REG_R10, 0x21001000)
-    r.run(0x800107a0, end=0x80010872)
+    r.run(S(0x800107a0), end=S(0x80010872))
     expected = struct.pack('<128i', *[v for pair in zip(li, ri) for v in pair])
     assert r.raw(0x21001000, 512) == expected
     passed('original_audio_task_interleaves_aux_pair_into_second_output_buffer')
@@ -282,7 +284,7 @@ def main():
     report = dict(
         passed_groups=len(results), results=results,
         firmware_sha256=hashlib.sha256(IMAGE).hexdigest(),
-        boundaries=dict(mixer='0x20224b90', control='0x80048c78',
+        boundaries=dict(mixer=f'{S(0x20224b90):#x}', control=f'{S(0x80048c78):#x}',
                         aux1_coefficients=hex(MATRIX+80), aux2_coefficients=hex(MATRIX+120),
                         aux1_bus=hex(BUS+512), aux2_bus=hex(BUS+768)),
         limitations=[

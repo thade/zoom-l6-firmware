@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prepare a local eight-byte detour trial; never access or stage a device."""
+from stock_target import require_version
 import json
 import struct
 from pathlib import Path
@@ -33,6 +34,7 @@ def branch(source, target):
 
 
 def candidate(stock):
+    require_version('1.10')   # research on v1.10: its addresses and bytes are v1.10's
     assert digest(stock) == STOCK_SHA
     validate(stock)
     assert stock[HOOK-BIAS:RESUME-BIAS] == ORIGINAL
@@ -56,6 +58,7 @@ def candidate(stock):
 
 
 def build():
+    require_version('1.10')   # research on v1.10: its addresses and bytes are v1.10's
     stock = SOURCE.read_bytes()
     trial = candidate(stock)
     images = []

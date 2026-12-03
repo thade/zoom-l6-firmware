@@ -14,8 +14,8 @@
 #include "stock.h"
 #include "stereo_aux.h"
 
-#define B 0x20010a48u
-#define C 0x20016f68u
+#define B AT(0x20010a48u,0x20010a48u)
+#define C AT(0x20016f68u,0x20016f68u)
 #define AUX1_ROW (B+0x5e84u)                     /* ten float gains, lane j */
 #define AUX2_ROW (B+0x5eacu)
 #define AUX1 ((volatile float *)AUX1_ROW)
@@ -26,13 +26,13 @@
 
 typedef uint32_t Ramp(volatile float *dst,uint32_t ms,void *state,float target);
 extern Ramp sa_ramp_original;   /* the stock request 0x80010398 (displaced prologue) */
-#define UPDATE ((void (*)(uint32_t,uint32_t,uint32_t))0x80048c79u)   /* coefficient updater */
-#define MONO_PAN ((void (*)(uint32_t,uint32_t,uint32_t,uint32_t))0x8000d631u)
-#define BALANCE ((void (*)(uint32_t,uint32_t,uint32_t,uint32_t))0x8000cb71u)
+#define UPDATE ((void (*)(uint32_t,uint32_t,uint32_t))AT(0x80048c79u,0x8004a279u))   /* coefficient updater */
+#define MONO_PAN ((void (*)(uint32_t,uint32_t,uint32_t,uint32_t))AT(0x8000d631u,0x8000d9e1u))
+#define BALANCE ((void (*)(uint32_t,uint32_t,uint32_t,uint32_t))AT(0x8000cb71u,0x8000ceb1u))
 #define RESET_FLAG (*(volatile uint32_t *)(C+0x1fcu))
-#define RESET1 ((void (*)(uint32_t))0x8000da29u)          /* Editor mixer reset, mode 1 */
-#define RESET2 ((void (*)(uint32_t))0x8000dca9u)          /* mode 2 */
-#define RECOMPUTE ((void (*)(uint32_t))0x8000c649u)       /* stock bulk recompute (scenes, startup) */
+#define RESET1 ((void (*)(uint32_t))AT(0x8000da29u,0x8000ddd9u))          /* Editor mixer reset, mode 1 */
+#define RESET2 ((void (*)(uint32_t))AT(0x8000dca9u,0x8000e059u))          /* mode 2 */
+#define RECOMPUTE ((void (*)(uint32_t))AT(0x8000c649u,0x8000c989u))       /* stock bulk recompute (scenes, startup) */
 /* The mode lives in two global settings bytes stock code never uses, checks
  * or puts in scenes (CONFIG+0x30d/0x30e, saved to internal flash with the
  * other globals): stereo only for this exact pair, so anything else, such as

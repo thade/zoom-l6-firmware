@@ -1,0 +1,2905 @@
+{
+ "note": "v1.10 address -> [v1.20 address, how found]; written by tools/firmware/stock_map.py, reviewed entries in stock_target.py MANUAL override this file",
+ "old_sha256": "64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb",
+ "new_sha256": "0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60",
+ "files": [
+  "src/capture/hook_macros.inc",
+  "src/capture/master/master_hooks.S",
+  "src/capture/master/master_query.c",
+  "src/capture/master/master_ref.c",
+  "src/capture/master/master_ref.h",
+  "src/capture/master/panel.c",
+  "src/capture/master/stereo_aux.c",
+  "src/capture/master/stereo_aux.h",
+  "src/capture/master/stock.h",
+  "src/diagnostics/health_hooks.S",
+  "tests/emulation/verify_admission_gate.py",
+  "tests/emulation/verify_audio_invocation.py",
+  "tests/emulation/verify_auto_requests.py",
+  "tests/emulation/verify_aux_limiter.py",
+  "tests/emulation/verify_block_exchange.py",
+  "tests/emulation/verify_bridge_events.py",
+  "tests/emulation/verify_capture_integration.py",
+  "tests/emulation/verify_capture_packing.py",
+  "tests/emulation/verify_capture_placement.py",
+  "tests/emulation/verify_capture_startup.py",
+  "tests/emulation/verify_control_drain.py",
+  "tests/emulation/verify_control_transport.py",
+  "tests/emulation/verify_emulator_bridge.py",
+  "tests/emulation/verify_extra_capture.py",
+  "tests/emulation/verify_extra_lifecycle.py",
+  "tests/emulation/verify_firmware_workflow.py",
+  "tests/emulation/verify_history_capture.py",
+  "tests/emulation/verify_long_uptime.py",
+  "tests/emulation/verify_manager_boot.py",
+  "tests/emulation/verify_master_everyday.py",
+  "tests/emulation/verify_master_ref.py",
+  "tests/emulation/verify_native_worker.py",
+  "tests/emulation/verify_overdub_prototype.py",
+  "tests/emulation/verify_pad_protocol.py",
+  "tests/emulation/verify_pad_reload.py",
+  "tests/emulation/verify_patcher.py",
+  "tests/emulation/verify_record_catalogue.py",
+  "tests/emulation/verify_record_events.py",
+  "tests/emulation/verify_record_scheduler.py",
+  "tests/emulation/verify_recording_writer.py",
+  "tests/emulation/verify_reload_ownership.py",
+  "tests/emulation/verify_reload_queue_audit.py",
+  "tests/emulation/verify_request_router.py",
+  "tests/emulation/verify_scheduling_boundaries.py",
+  "tests/emulation/verify_session_detach.py",
+  "tests/emulation/verify_session_handover.py",
+  "tests/emulation/verify_session_manager.py",
+  "tests/emulation/verify_startup_order.py",
+  "tests/emulation/verify_stereo_aux.py",
+  "tests/emulation/verify_stereo_aux_hooks.py",
+  "tests/emulation/verify_stock_pad_adapter.py",
+  "tests/emulation/verify_transport_shutdown.py",
+  "tests/emulation/verify_uncompressed_tap.py",
+  "tests/emulation/verify_work_ownership.py",
+  "tests/fixtures/capture_source_reuse.ld",
+  "tools/firmware/audit_capture_packing.py",
+  "tools/firmware/build_added_code_probe.py",
+  "tools/firmware/build_deployment_probe.py",
+  "tools/firmware/build_master_ref.py",
+  "tools/firmware/build_master_trial.py",
+  "tools/firmware/build_release.py",
+  "tools/firmware/build_simple_capture.py",
+  "tools/firmware/build_simple_trial.py",
+  "tools/firmware/capture_jump_patches.py",
+  "tools/firmware/capture_source_reuse_layout.py",
+  "tools/firmware/plan_capture_composed.py",
+  "tools/firmware/plan_capture_hooks.py",
+  "tools/firmware/plan_capture_packing.py",
+  "tools/firmware/plan_capture_startup.py",
+  "tools/firmware/plan_capture_transitions.py",
+  "tools/firmware/plan_master_ref.py",
+  "tools/firmware/plan_simple_capture.py",
+  "tools/firmware/recipe.py",
+  "tools/firmware/scatter_codec.py",
+  "tools/firmware/verify_release.py"
+ ],
+ "map": {
+  "0x20000000": [
+   "0x20000000",
+   "data exact"
+  ],
+  "0x20001001": [
+   "0x20001001",
+   "data between 0x20000200 and 0x20003200"
+  ],
+  "0x20010000": [
+   "0x20010000",
+   "data between 0x2000fa48 and 0x2001020a"
+  ],
+  "0x20010648": [
+   "0x20010648",
+   "data exact"
+  ],
+  "0x20010a48": [
+   "0x20010a48",
+   "data exact"
+  ],
+  "0x20013e00": [
+   "0x20013e00",
+   "data between 0x20010a48 and 0x20016f68"
+  ],
+  "0x20013f00": [
+   "0x20013f00",
+   "data between 0x20010a48 and 0x20016f68"
+  ],
+  "0x20016f68": [
+   "0x20016f68",
+   "data exact"
+  ],
+  "0x20220000": [
+   "0x20220000",
+   "DSP"
+  ],
+  "0x20220ac8": [
+   "0x20220ac8",
+   "DSP"
+  ],
+  "0x20221792": [
+   "0x20221792",
+   "DSP"
+  ],
+  "0x20224b90": [
+   "0x20224b98",
+   "DSP"
+  ],
+  "0x202263e0": [
+   "0x202263e8",
+   "DSP"
+  ],
+  "0x202263ec": [
+   "0x202263f4",
+   "DSP"
+  ],
+  "0x202269f8": [
+   "0x20226a00",
+   "DSP"
+  ],
+  "0x202269fc": [
+   "0x20226a04",
+   "DSP"
+  ],
+  "0x20226a00": [
+   "0x20226a08",
+   "DSP"
+  ],
+  "0x20227136": [
+   "0x2022713e",
+   "DSP"
+  ],
+  "0x20227622": [
+   "0x2022762a",
+   "DSP"
+  ],
+  "0x20227626": [
+   "0x2022762e",
+   "DSP"
+  ],
+  "0x20227bdc": [
+   "0x20227be4",
+   "DSP"
+  ],
+  "0x20227c6a": [
+   "0x20227c72",
+   "DSP"
+  ],
+  "0x20227c76": [
+   "0x20227c7e",
+   "DSP"
+  ],
+  "0x20227e5c": [
+   "0x20227e64",
+   "DSP"
+  ],
+  "0x20227eee": [
+   "0x20227ef6",
+   "DSP"
+  ],
+  "0x20227efa": [
+   "0x20227f02",
+   "DSP"
+  ],
+  "0x202280e0": [
+   "0x202280e8",
+   "DSP"
+  ],
+  "0x202281c6": [
+   "0x202281ce",
+   "DSP"
+  ],
+  "0x202291a0": [
+   "0x202291a8",
+   "DSP"
+  ],
+  "0x20229538": [
+   "0x20229540",
+   "DSP"
+  ],
+  "0x20229b82": [
+   "0x20229b8a",
+   "DSP"
+  ],
+  "0x2022a55a": [
+   "0x2022a562",
+   "DSP"
+  ],
+  "0x2022a766": [
+   "0x2022a76e",
+   "DSP"
+  ],
+  "0x2022a776": [
+   "0x2022a77e",
+   "DSP"
+  ],
+  "0x2022a77a": [
+   "0x2022a782",
+   "DSP"
+  ],
+  "0x2022a780": [
+   "0x2022a788",
+   "DSP"
+  ],
+  "0x2022a790": [
+   "0x2022a798",
+   "DSP"
+  ],
+  "0x2022a791": [
+   "0x2022a799",
+   "DSP"
+  ],
+  "0x8000178e": [
+   "0x8000178e",
+   "code exact"
+  ],
+  "0x80001848": [
+   "0x80001848",
+   "code exact"
+  ],
+  "0x8000198c": [
+   "0x8000198c",
+   "code between 0x80001976 and 0x80001992"
+  ],
+  "0x80001990": [
+   "0x80001990",
+   "code between 0x80001976 and 0x80001992"
+  ],
+  "0x80001994": [
+   "0x80001994",
+   "code exact"
+  ],
+  "0x80002360": [
+   "0x80002360",
+   "code exact"
+  ],
+  "0x80002440": [
+   "0x80002440",
+   "code exact"
+  ],
+  "0x80002441": [
+   "0x80002441",
+   "code between 0x80002440 and 0x80002444"
+  ],
+  "0x80002460": [
+   "0x80002460",
+   "code exact"
+  ],
+  "0x80002478": [
+   "0x80002478",
+   "code exact"
+  ],
+  "0x80002830": [
+   "0x80002830",
+   "code exact"
+  ],
+  "0x80002831": [
+   "0x80002831",
+   "code between 0x80002830 and 0x80002832"
+  ],
+  "0x80002890": [
+   "0x80002918",
+   "code exact"
+  ],
+  "0x800028a8": [
+   "0x80002930",
+   "code exact"
+  ],
+  "0x800028c0": [
+   "0x80002948",
+   "code exact"
+  ],
+  "0x800028d8": [
+   "0x80002960",
+   "code exact"
+  ],
+  "0x800028dc": [
+   "0x80002964",
+   "code exact"
+  ],
+  "0x800028f0": [
+   "0x80002978",
+   "code exact"
+  ],
+  "0x80002908": [
+   "0x80002990",
+   "code exact"
+  ],
+  "0x80002918": [
+   "0x800029a0",
+   "code exact"
+  ],
+  "0x80002920": [
+   "0x800029a8",
+   "code exact"
+  ],
+  "0x80002928": [
+   "0x800029b0",
+   "code exact"
+  ],
+  "0x80002a90": [
+   "0x80002b18",
+   "code exact"
+  ],
+  "0x80002a98": [
+   "0x80002b20",
+   "code exact"
+  ],
+  "0x80002ac6": [
+   "0x80002b56",
+   "code exact"
+  ],
+  "0x80002ac8": [
+   "0x80002b58",
+   "code exact"
+  ],
+  "0x80002ad8": [
+   "0x80002b68",
+   "code exact"
+  ],
+  "0x80002ae0": [
+   "0x80002b70",
+   "code exact"
+  ],
+  "0x80002af8": [
+   "0x80002b88",
+   "code exact"
+  ],
+  "0x80002b00": [
+   "0x80002b90",
+   "code exact"
+  ],
+  "0x80002b10": [
+   "0x80002ba0",
+   "code exact"
+  ],
+  "0x80002b18": [
+   "0x80002ba8",
+   "code exact"
+  ],
+  "0x80002b20": [
+   "0x80002bb0",
+   "code exact"
+  ],
+  "0x80002b78": [
+   "0x80002c08",
+   "code exact"
+  ],
+  "0x80002b7c": [
+   "0x80002c0c",
+   "code exact"
+  ],
+  "0x80002b90": [
+   "0x80002c20",
+   "code exact"
+  ],
+  "0x80002b94": [
+   "0x80002c24",
+   "code exact"
+  ],
+  "0x80002cb0": [
+   "0x80002d40",
+   "code exact"
+  ],
+  "0x80002ce8": [
+   "0x80002d78",
+   "code exact"
+  ],
+  "0x80002d08": [
+   "0x80002d98",
+   "code exact"
+  ],
+  "0x80002d09": [
+   "0x80002d99",
+   "code between 0x80002d08 and 0x80002d0c"
+  ],
+  "0x80002d28": [
+   "0x80002db8",
+   "code exact"
+  ],
+  "0x80002df8": [
+   "0x80002e88",
+   "code exact"
+  ],
+  "0x800032b0": [
+   "0x80003340",
+   "code exact"
+  ],
+  "0x8000438e": [
+   "0x8000441e",
+   "code exact"
+  ],
+  "0x800043a6": [
+   "0x80004436",
+   "code exact"
+  ],
+  "0x80005fd0": [
+   "0x80006060",
+   "code exact"
+  ],
+  "0x800060d0": [
+   "0x80006160",
+   "code exact"
+  ],
+  "0x80006290": [
+   "0x80006320",
+   "code exact"
+  ],
+  "0x80006410": [
+   "0x800064a0",
+   "code exact"
+  ],
+  "0x80006740": [
+   "0x800067d0",
+   "code exact"
+  ],
+  "0x800068c8": [
+   "0x80006958",
+   "code exact"
+  ],
+  "0x80006908": [
+   "0x80006998",
+   "code exact"
+  ],
+  "0x8000690c": [
+   "0x8000699c",
+   "code exact"
+  ],
+  "0x80006918": [
+   "0x800069a8",
+   "code exact"
+  ],
+  "0x8000691c": [
+   "0x800069ac",
+   "code exact"
+  ],
+  "0x8000691d": [
+   "0x800069ad",
+   "code between 0x8000691c and 0x80006920"
+  ],
+  "0x80006958": [
+   "0x800069e8",
+   "code exact"
+  ],
+  "0x80006968": [
+   "0x800069f8",
+   "code exact"
+  ],
+  "0x80006ab8": [
+   "0x80006b48",
+   "code exact"
+  ],
+  "0x80006ab9": [
+   "0x80006b49",
+   "code between 0x80006ab8 and 0x80006aba"
+  ],
+  "0x80006b18": [
+   "0x80006ba8",
+   "code exact"
+  ],
+  "0x80006b48": [
+   "0x80006bd8",
+   "code exact"
+  ],
+  "0x800075a8": [
+   "0x80007638",
+   "code exact"
+  ],
+  "0x800075d9": [
+   "0x80007669",
+   "code between 0x800075d8 and 0x800075da"
+  ],
+  "0x80007ad0": [
+   "0x80007b60",
+   "code exact"
+  ],
+  "0x80007c20": [
+   "0x80007cb0",
+   "code exact"
+  ],
+  "0x80008478": [
+   "0x800085a8",
+   "code exact"
+  ],
+  "0x80008479": [
+   "0x800085a9",
+   "code between 0x80008478 and 0x8000847a"
+  ],
+  "0x80008848": [
+   "0x80008978",
+   "code exact"
+  ],
+  "0x80008880": [
+   "0x800089b0",
+   "code exact"
+  ],
+  "0x80008890": [
+   "0x800089c0",
+   "code exact"
+  ],
+  "0x800088a8": [
+   "0x800089d8",
+   "code exact"
+  ],
+  "0x800088d0": [
+   "0x80008a00",
+   "code exact"
+  ],
+  "0x80008939": [
+   "0x80008a69",
+   "code between 0x80008938 and 0x8000893a"
+  ],
+  "0x80008990": [
+   "0x80008ac0",
+   "code exact"
+  ],
+  "0x80008a20": [
+   "0x80008b50",
+   "code exact"
+  ],
+  "0x80008a60": [
+   "0x80008b90",
+   "code exact"
+  ],
+  "0x80008a70": [
+   "0x80008ba0",
+   "code exact"
+  ],
+  "0x80008a80": [
+   "0x80008bb0",
+   "code exact"
+  ],
+  "0x80008a88": [
+   "0x80008bb8",
+   "code exact"
+  ],
+  "0x80008b68": [
+   "0x80008c98",
+   "code exact"
+  ],
+  "0x80008bc0": [
+   "0x80008cf0",
+   "code exact"
+  ],
+  "0x80008bd0": [
+   "0x80008d00",
+   "code exact"
+  ],
+  "0x80008c68": [
+   "0x80008d98",
+   "code exact"
+  ],
+  "0x80008c69": [
+   "0x80008d99",
+   "code between 0x80008c68 and 0x80008c6c"
+  ],
+  "0x80008d68": [
+   "0x80008e98",
+   "code exact"
+  ],
+  "0x80008dd8": [
+   "0x80008f08",
+   "code exact"
+  ],
+  "0x80008dd9": [
+   "0x80008f09",
+   "code between 0x80008dd8 and 0x80008ddc"
+  ],
+  "0x80008e00": [
+   "0x80008f30",
+   "code exact"
+  ],
+  "0x80008e40": [
+   "0x80008f70",
+   "code exact"
+  ],
+  "0x80008e70": [
+   "0x80008fa0",
+   "code exact"
+  ],
+  "0x80008e88": [
+   "0x80008fb8",
+   "code exact"
+  ],
+  "0x80008e89": [
+   "0x80008fb9",
+   "code between 0x80008e88 and 0x80008e8c"
+  ],
+  "0x80008ec0": [
+   "0x80008ff0",
+   "code exact"
+  ],
+  "0x80008ec1": [
+   "0x80008ff1",
+   "code between 0x80008ec0 and 0x80008ec4"
+  ],
+  "0x80008ee8": [
+   "0x80009018",
+   "code exact"
+  ],
+  "0x80008ee9": [
+   "0x80009019",
+   "code between 0x80008ee8 and 0x80008eec"
+  ],
+  "0x80008f00": [
+   "0x80009030",
+   "code exact"
+  ],
+  "0x80009568": [
+   "0x80009698",
+   "code exact"
+  ],
+  "0x80009569": [
+   "0x80009699",
+   "code between 0x80009568 and 0x8000956a"
+  ],
+  "0x80009840": [
+   "0x80009970",
+   "code exact"
+  ],
+  "0x80009848": [
+   "0x80009978",
+   "code exact"
+  ],
+  "0x80009930": [
+   "0x80009a60",
+   "code exact"
+  ],
+  "0x80009a40": [
+   "0x80009b70",
+   "code exact"
+  ],
+  "0x80009b18": [
+   "0x80009c48",
+   "code exact"
+  ],
+  "0x80009ba0": [
+   "0x80009cb0",
+   "code exact"
+  ],
+  "0x8000a5d8": [
+   "0x8000a8c0",
+   "code exact"
+  ],
+  "0x8000ac00": [
+   "0x8000af40",
+   "code exact"
+  ],
+  "0x8000ac70": [
+   "0x8000afb0",
+   "code exact"
+  ],
+  "0x8000ac80": [
+   "0x8000afc0",
+   "code exact"
+  ],
+  "0x8000ac90": [
+   "0x8000afd0",
+   "code exact"
+  ],
+  "0x8000acf0": [
+   "0x8000b030",
+   "code exact"
+  ],
+  "0x8000ad10": [
+   "0x8000b050",
+   "code exact"
+  ],
+  "0x8000ad30": [
+   "0x8000b070",
+   "code exact"
+  ],
+  "0x8000b090": [
+   "0x8000b3d0",
+   "code exact"
+  ],
+  "0x8000b158": [
+   "0x8000b498",
+   "code exact"
+  ],
+  "0x8000b15c": [
+   "0x8000b49c",
+   "code exact"
+  ],
+  "0x8000b15d": [
+   "0x8000b49d",
+   "code between 0x8000b15c and 0x8000b160"
+  ],
+  "0x8000b160": [
+   "0x8000b4a0",
+   "code exact"
+  ],
+  "0x8000b168": [
+   "0x8000b4a8",
+   "code exact"
+  ],
+  "0x8000b320": [
+   "0x8000b660",
+   "code exact"
+  ],
+  "0x8000b330": [
+   "0x8000b670",
+   "code exact"
+  ],
+  "0x8000b650": [
+   "0x8000b990",
+   "code exact"
+  ],
+  "0x8000b698": [
+   "0x8000b9d8",
+   "code exact"
+  ],
+  "0x8000b732": [
+   "0x8000ba72",
+   "code exact"
+  ],
+  "0x8000b73a": [
+   "0x8000ba7a",
+   "code exact"
+  ],
+  "0x8000b78c": [
+   "0x8000bacc",
+   "code exact"
+  ],
+  "0x8000b792": [
+   "0x8000bad2",
+   "code exact"
+  ],
+  "0x8000b793": [
+   "0x8000bad3",
+   "code between 0x8000b792 and 0x8000b794"
+  ],
+  "0x8000b978": [
+   "0x8000bcb8",
+   "code exact"
+  ],
+  "0x8000b97d": [
+   "0x8000bcbd",
+   "code between 0x8000b97c and 0x8000b97e"
+  ],
+  "0x8000b9b4": [
+   "0x8000bcf4",
+   "code exact"
+  ],
+  "0x8000b9b8": [
+   "0x8000bcf8",
+   "code exact"
+  ],
+  "0x8000bab8": [
+   "0x8000bdf8",
+   "code exact"
+  ],
+  "0x8000bbe8": [
+   "0x8000bf28",
+   "code exact"
+  ],
+  "0x8000be30": [
+   "0x8000c170",
+   "code exact"
+  ],
+  "0x8000c220": [
+   "0x8000c560",
+   "code exact"
+  ],
+  "0x8000c288": [
+   "0x8000c5c8",
+   "code exact"
+  ],
+  "0x8000c2d8": [
+   "0x8000c618",
+   "code exact"
+  ],
+  "0x8000c648": [
+   "0x8000c988",
+   "code exact"
+  ],
+  "0x8000c649": [
+   "0x8000c989",
+   "code between 0x8000c648 and 0x8000c64c"
+  ],
+  "0x8000cb70": [
+   "0x8000ceb0",
+   "code exact"
+  ],
+  "0x8000cb71": [
+   "0x8000ceb1",
+   "code between 0x8000cb70 and 0x8000cb74"
+  ],
+  "0x8000d630": [
+   "0x8000d9e0",
+   "code exact"
+  ],
+  "0x8000d631": [
+   "0x8000d9e1",
+   "code between 0x8000d630 and 0x8000d632"
+  ],
+  "0x8000d810": [
+   "0x8000dbc0",
+   "code exact"
+  ],
+  "0x8000da29": [
+   "0x8000ddd9",
+   "code between 0x8000da28 and 0x8000da2c"
+  ],
+  "0x8000dca9": [
+   "0x8000e059",
+   "code between 0x8000dca8 and 0x8000dcac"
+  ],
+  "0x8000ea08": [
+   "0x8000edb8",
+   "code exact"
+  ],
+  "0x8000efe8": [
+   "0x8000f398",
+   "code exact"
+  ],
+  "0x8000f0b0": [
+   "0x8000f460",
+   "code exact"
+  ],
+  "0x8000fb68": [
+   "0x8000ff18",
+   "code exact"
+  ],
+  "0x8000fc68": [
+   "0x80010018",
+   "code exact"
+  ],
+  "0x80010150": [
+   "0x80010500",
+   "code exact"
+  ],
+  "0x80010248": [
+   "0x800105f8",
+   "code exact"
+  ],
+  "0x8001024e": [
+   "0x800105fe",
+   "code exact"
+  ],
+  "0x8001026c": [
+   "0x8001061c",
+   "code exact"
+  ],
+  "0x80010270": [
+   "0x80010620",
+   "code exact"
+  ],
+  "0x8001027c": [
+   "0x8001062c",
+   "code exact"
+  ],
+  "0x80010296": [
+   "0x80010646",
+   "code exact"
+  ],
+  "0x800102b4": [
+   "0x80010664",
+   "code exact"
+  ],
+  "0x80010398": [
+   "0x80010748",
+   "code exact"
+  ],
+  "0x8001039c": [
+   "0x8001074c",
+   "code exact"
+  ],
+  "0x8001039d": [
+   "0x8001074d",
+   "code between 0x8001039c and 0x800103a0"
+  ],
+  "0x800103d4": [
+   "0x80010784",
+   "code exact"
+  ],
+  "0x8001078a": [
+   "0x80010b3a",
+   "code exact"
+  ],
+  "0x8001078c": [
+   "0x80010b3c",
+   "code exact"
+  ],
+  "0x8001078e": [
+   "0x80010b3e",
+   "code exact"
+  ],
+  "0x8001078f": [
+   "0x80010b3f",
+   "code between 0x8001078e and 0x80010792"
+  ],
+  "0x80010792": [
+   "0x80010b42",
+   "code exact"
+  ],
+  "0x80010793": [
+   "0x80010b43",
+   "code between 0x80010792 and 0x80010796"
+  ],
+  "0x800107a0": [
+   "0x80010b50",
+   "code exact"
+  ],
+  "0x80010872": [
+   "0x80010c22",
+   "code exact"
+  ],
+  "0x80010960": [
+   "0x80010d10",
+   "code exact"
+  ],
+  "0x80010961": [
+   "0x80010d11",
+   "code between 0x80010960 and 0x80010964"
+  ],
+  "0x80011920": [
+   "0x80011cd0",
+   "code exact"
+  ],
+  "0x800120c4": [
+   "0x80012474",
+   "code exact"
+  ],
+  "0x800121ce": [
+   "0x8001257e",
+   "code exact"
+  ],
+  "0x80018190": [
+   "0x80018540",
+   "code exact"
+  ],
+  "0x80018310": [
+   "0x800186c0",
+   "code exact"
+  ],
+  "0x80018316": [
+   "0x800186c6",
+   "code exact"
+  ],
+  "0x8001831a": [
+   "0x800186ca",
+   "code exact"
+  ],
+  "0x8001831b": [
+   "0x800186cb",
+   "code between 0x8001831a and 0x8001831e"
+  ],
+  "0x80018350": [
+   "0x80018700",
+   "code exact"
+  ],
+  "0x80018f10": [
+   "0x800192c0",
+   "code exact"
+  ],
+  "0x80018fd0": [
+   "0x80019380",
+   "code exact"
+  ],
+  "0x8001aaa0": [
+   "0x8001ae50",
+   "code exact"
+  ],
+  "0x8001aab8": [
+   "0x8001ae68",
+   "code exact"
+  ],
+  "0x8001aee8": [
+   "0x8001b298",
+   "code exact"
+  ],
+  "0x8001aee9": [
+   "0x8001b299",
+   "code between 0x8001aee8 and 0x8001aeec"
+  ],
+  "0x8001b0e8": [
+   "0x8001b498",
+   "code exact"
+  ],
+  "0x8001b2a2": [
+   "0x8001b656",
+   "code exact"
+  ],
+  "0x8001b320": [
+   "0x8001b6d0",
+   "code exact"
+  ],
+  "0x8001b650": [
+   "0x8001ba00",
+   "code exact"
+  ],
+  "0x8001bc20": [
+   "0x8001bfd0",
+   "code exact"
+  ],
+  "0x8001bc98": [
+   "0x8001c048",
+   "code exact"
+  ],
+  "0x8001bcd8": [
+   "0x8001c088",
+   "code exact"
+  ],
+  "0x8001bf88": [
+   "0x8001c338",
+   "code exact"
+  ],
+  "0x8001d9b0": [
+   "0x8001dd60",
+   "code exact"
+  ],
+  "0x8001e4d8": [
+   "0x8001e888",
+   "code exact"
+  ],
+  "0x8001f15a": [
+   "0x8001f50a",
+   "code exact"
+  ],
+  "0x8001f15c": [
+   "0x8001f50c",
+   "code between 0x8001f15a and 0x8001f15e"
+  ],
+  "0x8001f180": [
+   "0x8001f530",
+   "code exact"
+  ],
+  "0x8001f182": [
+   "0x8001f532",
+   "code between 0x8001f180 and 0x8001f184"
+  ],
+  "0x8001f268": [
+   "0x8001f618",
+   "code exact"
+  ],
+  "0x8001f26a": [
+   "0x8001f61a",
+   "code between 0x8001f268 and 0x8001f26c"
+  ],
+  "0x8001f46c": [
+   "0x8001f81c",
+   "code exact"
+  ],
+  "0x8001f46e": [
+   "0x8001f81e",
+   "code between 0x8001f46c and 0x8001f470"
+  ],
+  "0x8001fb80": [
+   "0x8001ff30",
+   "code exact"
+  ],
+  "0x8001fca0": [
+   "0x80020050",
+   "code exact"
+  ],
+  "0x8001fd08": [
+   "0x800200b8",
+   "code exact"
+  ],
+  "0x80020360": [
+   "0x80020710",
+   "code exact"
+  ],
+  "0x80020438": [
+   "0x800207e8",
+   "code exact"
+  ],
+  "0x80020548": [
+   "0x800208f8",
+   "code exact"
+  ],
+  "0x80020690": [
+   "0x80020a40",
+   "code exact"
+  ],
+  "0x80020691": [
+   "0x80020a41",
+   "code between 0x80020690 and 0x80020694"
+  ],
+  "0x80020ca0": [
+   "0x80021050",
+   "code exact"
+  ],
+  "0x80020ca1": [
+   "0x80021051",
+   "code between 0x80020ca0 and 0x80020ca2"
+  ],
+  "0x80021d48": [
+   "0x800220f8",
+   "code exact"
+  ],
+  "0x80022bb8": [
+   "0x80022f68",
+   "code exact"
+  ],
+  "0x80022c80": [
+   "0x80023030",
+   "code exact"
+  ],
+  "0x80022de0": [
+   "0x80023190",
+   "code exact"
+  ],
+  "0x80022e50": [
+   "0x80023200",
+   "code exact"
+  ],
+  "0x80023258": [
+   "0x80023608",
+   "code exact"
+  ],
+  "0x80023ac8": [
+   "0x80023e78",
+   "code exact"
+  ],
+  "0x80023d40": [
+   "0x800240f0",
+   "code exact"
+  ],
+  "0x80023d42": [
+   "0x800240f2",
+   "code between 0x80023d40 and 0x80023d44"
+  ],
+  "0x80023e86": [
+   "0x80024236",
+   "code exact"
+  ],
+  "0x80023e88": [
+   "0x80024238",
+   "code between 0x80023e86 and 0x80023e8a"
+  ],
+  "0x80023e90": [
+   "0x80024240",
+   "code exact"
+  ],
+  "0x80023e92": [
+   "0x80024242",
+   "code between 0x80023e90 and 0x80023e94"
+  ],
+  "0x80024b42": [
+   "0x80024ef2",
+   "code exact"
+  ],
+  "0x80024b43": [
+   "0x80024ef3",
+   "code between 0x80024b42 and 0x80024b46"
+  ],
+  "0x80024b86": [
+   "0x80024f36",
+   "code exact"
+  ],
+  "0x80024b87": [
+   "0x80024f37",
+   "code between 0x80024b86 and 0x80024b8a"
+  ],
+  "0x80025f78": [
+   "0x80026328",
+   "code exact"
+  ],
+  "0x80026bf0": [
+   "0x80026fa0",
+   "code exact"
+  ],
+  "0x8002a2c8": [
+   "0x8002a678",
+   "code exact"
+  ],
+  "0x8002a2e0": [
+   "0x8002a690",
+   "code exact"
+  ],
+  "0x8002a428": [
+   "0x8002a7d8",
+   "code exact"
+  ],
+  "0x8002aaa8": [
+   "0x8002ae58",
+   "code exact"
+  ],
+  "0x8002b100": [
+   "0x8002b4b0",
+   "code exact"
+  ],
+  "0x8002b110": [
+   "0x8002b4c0",
+   "code exact"
+  ],
+  "0x8002b130": [
+   "0x8002b4e0",
+   "code exact"
+  ],
+  "0x8002c21a": [
+   "0x8002c5ca",
+   "code exact"
+  ],
+  "0x8002c256": [
+   "0x8002c606",
+   "code exact"
+  ],
+  "0x8002c258": [
+   "0x8002c608",
+   "code exact"
+  ],
+  "0x8002c39a": [
+   "0x8002c74a",
+   "code exact"
+  ],
+  "0x8002c39c": [
+   "0x8002c74c",
+   "code exact"
+  ],
+  "0x8002c3d2": [
+   "0x8002c782",
+   "code exact"
+  ],
+  "0x8002c3d4": [
+   "0x8002c784",
+   "code exact"
+  ],
+  "0x8002c406": [
+   "0x8002c7b6",
+   "code exact"
+  ],
+  "0x8002c408": [
+   "0x8002c7b8",
+   "code exact"
+  ],
+  "0x8002c43e": [
+   "0x8002c7ee",
+   "code exact"
+  ],
+  "0x8002c440": [
+   "0x8002c7f0",
+   "code exact"
+  ],
+  "0x8002c4a2": [
+   "0x8002c852",
+   "code exact"
+  ],
+  "0x8002d568": [
+   "0x8002d940",
+   "code exact"
+  ],
+  "0x8002d74c": [
+   "0x8002db24",
+   "code exact"
+  ],
+  "0x8002d7b8": [
+   "0x8002db90",
+   "code exact"
+  ],
+  "0x8002f211": [
+   "0x8002f5e9",
+   "code between 0x8002f210 and 0x8002f212"
+  ],
+  "0x8002f8a0": [
+   "0x8002fc78",
+   "code exact"
+  ],
+  "0x800301f0": [
+   "0x800305c8",
+   "code exact"
+  ],
+  "0x800301f4": [
+   "0x800305cc",
+   "code exact"
+  ],
+  "0x80030778": [
+   "0x80030ba0",
+   "code exact"
+  ],
+  "0x80030990": [
+   "0x80030db8",
+   "code exact"
+  ],
+  "0x80031648": [
+   "0x80031b70",
+   "code exact"
+  ],
+  "0x80031649": [
+   "0x80031b71",
+   "code between 0x80031648 and 0x8003164c"
+  ],
+  "0x80032810": [
+   "0x80032d38",
+   "code exact"
+  ],
+  "0x800328f8": [
+   "0x80032e20",
+   "code exact"
+  ],
+  "0x80032e60": [
+   "0x80033388",
+   "code exact"
+  ],
+  "0x800343b8": [
+   "0x80035918",
+   "code exact"
+  ],
+  "0x800343ba": [
+   "0x8003591a",
+   "code between 0x800343b8 and 0x800343bc"
+  ],
+  "0x800345f8": [
+   "0x80035b58",
+   "code exact"
+  ],
+  "0x80034bc8": [
+   "0x80036128",
+   "code exact"
+  ],
+  "0x80034bc9": [
+   "0x80036129",
+   "code between 0x80034bc8 and 0x80034bca"
+  ],
+  "0x80034d18": [
+   "0x80036278",
+   "code exact"
+  ],
+  "0x80034d1c": [
+   "0x8003627c",
+   "code exact"
+  ],
+  "0x80034da8": [
+   "0x80036308",
+   "code exact"
+  ],
+  "0x80034da9": [
+   "0x80036309",
+   "code between 0x80034da8 and 0x80034dac"
+  ],
+  "0x80034de8": [
+   "0x80036378",
+   "code exact"
+  ],
+  "0x80035038": [
+   "0x80036560",
+   "code exact"
+  ],
+  "0x8003503c": [
+   "0x80036564",
+   "code exact"
+  ],
+  "0x800350d8": [
+   "0x80036600",
+   "code exact"
+  ],
+  "0x800350dc": [
+   "0x80036604",
+   "code exact"
+  ],
+  "0x80035168": [
+   "0x80036690",
+   "code exact"
+  ],
+  "0x80035180": [
+   "0x800366a8",
+   "code exact"
+  ],
+  "0x80035190": [
+   "0x800366b8",
+   "code exact"
+  ],
+  "0x800351b0": [
+   "0x800366d8",
+   "code exact"
+  ],
+  "0x800360f0": [
+   "0x80037610",
+   "code exact"
+  ],
+  "0x80036118": [
+   "0x80037638",
+   "code exact"
+  ],
+  "0x80036208": [
+   "0x80037728",
+   "code exact"
+  ],
+  "0x80036209": [
+   "0x80037729",
+   "code between 0x80036208 and 0x8003620a"
+  ],
+  "0x80036250": [
+   "0x80037770",
+   "code exact"
+  ],
+  "0x80036290": [
+   "0x800377b0",
+   "code exact"
+  ],
+  "0x80036291": [
+   "0x800377b1",
+   "code between 0x80036290 and 0x80036292"
+  ],
+  "0x800362b6": [
+   "0x800377d6",
+   "code exact"
+  ],
+  "0x800366f8": [
+   "0x80037c18",
+   "code exact"
+  ],
+  "0x800367b8": [
+   "0x80037cd8",
+   "code exact"
+  ],
+  "0x800367e8": [
+   "0x80037d08",
+   "code exact"
+  ],
+  "0x80036800": [
+   "0x80037d20",
+   "code exact"
+  ],
+  "0x80036818": [
+   "0x80037d38",
+   "code exact"
+  ],
+  "0x80036860": [
+   "0x80037d80",
+   "code exact"
+  ],
+  "0x800368a8": [
+   "0x80037dc8",
+   "code exact"
+  ],
+  "0x800368c0": [
+   "0x80037de0",
+   "code exact"
+  ],
+  "0x800368d8": [
+   "0x80037df8",
+   "code exact"
+  ],
+  "0x800368f0": [
+   "0x80037e10",
+   "code exact"
+  ],
+  "0x80036908": [
+   "0x80037e28",
+   "code exact"
+  ],
+  "0x80036920": [
+   "0x80037e40",
+   "code exact"
+  ],
+  "0x80036938": [
+   "0x80037e58",
+   "code exact"
+  ],
+  "0x80036950": [
+   "0x80037e70",
+   "code exact"
+  ],
+  "0x800369a8": [
+   "0x80037ec8",
+   "code exact"
+  ],
+  "0x80036c60": [
+   "0x80038180",
+   "code exact"
+  ],
+  "0x80036c70": [
+   "0x80038190",
+   "code exact"
+  ],
+  "0x80036c75": [
+   "0x80038195",
+   "code between 0x80036c74 and 0x80036c76"
+  ],
+  "0x80036c7c": [
+   "0x8003819c",
+   "code exact"
+  ],
+  "0x80036c81": [
+   "0x800381a1",
+   "code between 0x80036c80 and 0x80036c82"
+  ],
+  "0x80037358": [
+   "0x80038878",
+   "code exact"
+  ],
+  "0x80037359": [
+   "0x80038879",
+   "code between 0x80037358 and 0x8003735a"
+  ],
+  "0x80037380": [
+   "0x800388a0",
+   "code exact"
+  ],
+  "0x80037381": [
+   "0x800388a1",
+   "code between 0x80037380 and 0x80037382"
+  ],
+  "0x800374f0": [
+   "0x80038a10",
+   "code exact"
+  ],
+  "0x80037591": [
+   "0x80038ab1",
+   "code between 0x80037590 and 0x80037592"
+  ],
+  "0x80037638": [
+   "0x80038b58",
+   "code exact"
+  ],
+  "0x800376a0": [
+   "0x80038bc0",
+   "code exact"
+  ],
+  "0x80037b20": [
+   "0x80039040",
+   "code exact"
+  ],
+  "0x80037b56": [
+   "0x80039076",
+   "code exact"
+  ],
+  "0x80037ca0": [
+   "0x800391c0",
+   "code exact"
+  ],
+  "0x80037d68": [
+   "0x80039288",
+   "code exact"
+  ],
+  "0x80037d98": [
+   "0x800392b8",
+   "code exact"
+  ],
+  "0x80037dc0": [
+   "0x800392e0",
+   "code exact"
+  ],
+  "0x80037df0": [
+   "0x80039310",
+   "code exact"
+  ],
+  "0x80037e58": [
+   "0x80039378",
+   "code exact"
+  ],
+  "0x80037e98": [
+   "0x800393b8",
+   "code exact"
+  ],
+  "0x80037f0a": [
+   "0x8003942a",
+   "code exact"
+  ],
+  "0x80037f42": [
+   "0x80039462",
+   "code exact"
+  ],
+  "0x80038258": [
+   "0x80039778",
+   "code exact"
+  ],
+  "0x800385e8": [
+   "0x80039b08",
+   "code exact"
+  ],
+  "0x80038e60": [
+   "0x8003a380",
+   "code exact"
+  ],
+  "0x80039304": [
+   "0x8003a824",
+   "code exact"
+  ],
+  "0x8003933a": [
+   "0x8003a85a",
+   "code exact"
+  ],
+  "0x80039340": [
+   "0x8003a860",
+   "code exact"
+  ],
+  "0x80039341": [
+   "0x8003a861",
+   "code between 0x80039340 and 0x80039344"
+  ],
+  "0x800393d0": [
+   "0x8003a8f0",
+   "code exact"
+  ],
+  "0x8003b580": [
+   "0x8003caa0",
+   "code exact"
+  ],
+  "0x8003b5a8": [
+   "0x8003cac8",
+   "code exact"
+  ],
+  "0x8003b5d0": [
+   "0x8003caf0",
+   "code exact"
+  ],
+  "0x8003b7e0": [
+   "0x8003cd00",
+   "code exact"
+  ],
+  "0x8003b8a0": [
+   "0x8003cdc0",
+   "code exact"
+  ],
+  "0x8003bc30": [
+   "0x8003d168",
+   "code between 0x8003bc24 and 0x8003bc3e"
+  ],
+  "0x8003d998": [
+   "0x8003eee8",
+   "code exact"
+  ],
+  "0x800402c0": [
+   "0x80041810",
+   "code exact"
+  ],
+  "0x80040ae8": [
+   "0x80041ff0",
+   "code exact"
+  ],
+  "0x80045cf0": [
+   "0x800471f8",
+   "code exact"
+  ],
+  "0x8004712a": [
+   "0x80048632",
+   "code exact"
+  ],
+  "0x80048248": [
+   "0x80049750",
+   "code exact"
+  ],
+  "0x800483a8": [
+   "0x800498d0",
+   "code exact"
+  ],
+  "0x800483f8": [
+   "0x80049920",
+   "code exact"
+  ],
+  "0x800483fe": [
+   "0x80049926",
+   "code exact"
+  ],
+  "0x800485b0": [
+   "0x80049ad8",
+   "code exact"
+  ],
+  "0x80048c78": [
+   "0x8004a278",
+   "code exact"
+  ],
+  "0x80048c79": [
+   "0x8004a279",
+   "code between 0x80048c78 and 0x80048c7a"
+  ],
+  "0x80048d44": [
+   "0x8004a344",
+   "code exact"
+  ],
+  "0x80049d60": [
+   "0x8004b360",
+   "code exact"
+  ],
+  "0x80049d61": [
+   "0x8004b361",
+   "code between 0x80049d60 and 0x80049d62"
+  ],
+  "0x80049da1": [
+   "0x8004b3a1",
+   "code between 0x80049da0 and 0x80049da2"
+  ],
+  "0x80049e38": [
+   "0x8004b438",
+   "code exact"
+  ],
+  "0x80049ec0": [
+   "0x8004b4c0",
+   "code exact"
+  ],
+  "0x80049f42": [
+   "0x8004b542",
+   "code exact"
+  ],
+  "0x80049fc8": [
+   "0x8004b5c8",
+   "code exact"
+  ],
+  "0x8004a2e6": [
+   "0x8004b8e6",
+   "code exact"
+  ],
+  "0x8004a3d4": [
+   "0x8004b9d4",
+   "code exact"
+  ],
+  "0x8004a3d5": [
+   "0x8004b9d5",
+   "code between 0x8004a3d4 and 0x8004a3d8"
+  ],
+  "0x8004b598": [
+   "0x8004cb98",
+   "code exact"
+  ],
+  "0x8004b760": [
+   "0x8004cda8",
+   "code exact"
+  ],
+  "0x8004b890": [
+   "0x8004cf50",
+   "code exact"
+  ],
+  "0x8004b891": [
+   "0x8004cf51",
+   "code between 0x8004b890 and 0x8004b892"
+  ],
+  "0x8004b91d": [
+   "0x8004cfdd",
+   "code between 0x8004b91c and 0x8004b920"
+  ],
+  "0x8004b9a0": [
+   "0x8004d060",
+   "code exact"
+  ],
+  "0x8004b9a1": [
+   "0x8004d061",
+   "code between 0x8004b9a0 and 0x8004b9a2"
+  ],
+  "0x8004ba40": [
+   "0x8004d100",
+   "code exact"
+  ],
+  "0x8004ba41": [
+   "0x8004d101",
+   "code between 0x8004ba40 and 0x8004ba42"
+  ],
+  "0x8004ba44": [
+   "0x8004d104",
+   "code exact"
+  ],
+  "0x8004ba4c": [
+   "0x8004d10c",
+   "code exact"
+  ],
+  "0x8004ba4d": [
+   "0x8004d10d",
+   "code between 0x8004ba4c and 0x8004ba50"
+  ],
+  "0x8005c1f8": [
+   "0x8005d8b8",
+   "code exact"
+  ],
+  "0x8005c1f9": [
+   "0x8005d8b9",
+   "code between 0x8005c1f8 and 0x8005c1fc"
+  ],
+  "0x8005c388": [
+   "0x8005da48",
+   "code exact"
+  ],
+  "0x8005e708": [
+   "0x8005fdc8",
+   "code exact"
+  ],
+  "0x8005e718": [
+   "0x8005fdd8",
+   "code exact"
+  ],
+  "0x8005ec30": [
+   "0x800602f0",
+   "code exact"
+  ],
+  "0x8005ef40": [
+   "0x80060600",
+   "code exact"
+  ],
+  "0x8005ef41": [
+   "0x80060601",
+   "code between 0x8005ef40 and 0x8005ef44"
+  ],
+  "0x8005f0a0": [
+   "0x80060760",
+   "code exact"
+  ],
+  "0x8005f0d0": [
+   "0x80060790",
+   "code exact"
+  ],
+  "0x8005f168": [
+   "0x80060828",
+   "code exact"
+  ],
+  "0x8005f351": [
+   "0x80060a11",
+   "code between 0x8005f350 and 0x8005f352"
+  ],
+  "0x8005f3d0": [
+   "0x80060a90",
+   "code exact"
+  ],
+  "0x8005ffe8": [
+   "0x800616a8",
+   "code exact"
+  ],
+  "0x8005ffe9": [
+   "0x800616a9",
+   "code between 0x8005ffe8 and 0x8005ffec"
+  ],
+  "0x800604e8": [
+   "0x80061ba8",
+   "code exact"
+  ],
+  "0x80060620": [
+   "0x80061ce0",
+   "code exact"
+  ],
+  "0x80060621": [
+   "0x80061ce1",
+   "code between 0x80060620 and 0x80060624"
+  ],
+  "0x80060818": [
+   "0x80061ed8",
+   "code exact"
+  ],
+  "0x80060a18": [
+   "0x800620d8",
+   "code exact"
+  ],
+  "0x80060a19": [
+   "0x800620d9",
+   "code between 0x80060a18 and 0x80060a1c"
+  ],
+  "0x80061f60": [
+   "0x80063620",
+   "code exact"
+  ],
+  "0x80061f78": [
+   "0x80063638",
+   "code exact"
+  ],
+  "0x80061f79": [
+   "0x80063639",
+   "code between 0x80061f78 and 0x80061f7c"
+  ],
+  "0x800622b0": [
+   "0x80063970",
+   "code exact"
+  ],
+  "0x800622b1": [
+   "0x80063971",
+   "code between 0x800622b0 and 0x800622b4"
+  ],
+  "0x800624a8": [
+   "0x80063b68",
+   "code exact"
+  ],
+  "0x800654b0": [
+   "0x80066b70",
+   "code exact"
+  ],
+  "0x800670b0": [
+   "0x80068770",
+   "code exact"
+  ],
+  "0x80067150": [
+   "0x80068810",
+   "code exact"
+  ],
+  "0x800676a0": [
+   "0x80068d60",
+   "code exact"
+  ],
+  "0x80067a60": [
+   "0x80069120",
+   "code exact"
+  ],
+  "0x80067a62": [
+   "0x80069122",
+   "code exact"
+  ],
+  "0x80067a84": [
+   "0x80069144",
+   "code exact"
+  ],
+  "0x80067a89": [
+   "0x80069149",
+   "code between 0x80067a88 and 0x80067a8a"
+  ],
+  "0x80067ef8": [
+   "0x800695b8",
+   "code exact"
+  ],
+  "0x80067ffa": [
+   "0x800696ba",
+   "code exact"
+  ],
+  "0x80067ffb": [
+   "0x800696bb",
+   "code between 0x80067ffa and 0x80067ffe"
+  ],
+  "0x8006802e": [
+   "0x800696ee",
+   "code exact"
+  ],
+  "0x8006802f": [
+   "0x800696ef",
+   "code between 0x8006802e and 0x80068032"
+  ],
+  "0x80068040": [
+   "0x80069700",
+   "code exact"
+  ],
+  "0x80068041": [
+   "0x80069701",
+   "code between 0x80068040 and 0x80068044"
+  ],
+  "0x8006805c": [
+   "0x8006971c",
+   "code exact"
+  ],
+  "0x8006805d": [
+   "0x8006971d",
+   "code between 0x8006805c and 0x80068060"
+  ],
+  "0x800680c2": [
+   "0x80069782",
+   "code exact"
+  ],
+  "0x800680c3": [
+   "0x80069783",
+   "code between 0x800680c2 and 0x800680c6"
+  ],
+  "0x80068106": [
+   "0x800697c6",
+   "code exact"
+  ],
+  "0x80068107": [
+   "0x800697c7",
+   "code between 0x80068106 and 0x8006810a"
+  ],
+  "0x8006811e": [
+   "0x800697de",
+   "code exact"
+  ],
+  "0x8006811f": [
+   "0x800697df",
+   "code between 0x8006811e and 0x80068122"
+  ],
+  "0x80068378": [
+   "0x80069a38",
+   "code exact"
+  ],
+  "0x800684b8": [
+   "0x80069b78",
+   "code exact"
+  ],
+  "0x80068928": [
+   "0x80069fe8",
+   "code exact"
+  ],
+  "0x80068934": [
+   "0x80069ff4",
+   "code exact"
+  ],
+  "0x8006bd30": [
+   "0x8006d3f0",
+   "code exact"
+  ],
+  "0x8006dd70": [
+   "0x8006f430",
+   "code exact"
+  ],
+  "0x8006dd71": [
+   "0x8006f431",
+   "code between 0x8006dd70 and 0x8006dd72"
+  ],
+  "0x8006de78": [
+   "0x8006f538",
+   "code exact"
+  ],
+  "0x8006de79": [
+   "0x8006f539",
+   "code between 0x8006de78 and 0x8006de7a"
+  ],
+  "0x8006e168": [
+   "0x8006f828",
+   "code exact"
+  ],
+  "0x8006e4b8": [
+   "0x8006fb78",
+   "code exact"
+  ],
+  "0x8006e658": [
+   "0x8006fd18",
+   "code exact"
+  ],
+  "0x800737f6": [
+   "0x80074eb6",
+   "code exact"
+  ],
+  "0x80073ec8": [
+   "0x80075588",
+   "code exact"
+  ],
+  "0x80073f18": [
+   "0x800755d8",
+   "code exact"
+  ],
+  "0x80073f48": [
+   "0x80075608",
+   "code exact"
+  ],
+  "0x80074158": [
+   "0x80075818",
+   "code exact"
+  ],
+  "0x80074159": [
+   "0x80075819",
+   "code between 0x80074158 and 0x8007415a"
+  ],
+  "0x80074440": [
+   "0x80075b00",
+   "code exact"
+  ],
+  "0x800745b8": [
+   "0x80075c78",
+   "code exact"
+  ],
+  "0x800745b9": [
+   "0x80075c79",
+   "code between 0x800745b8 and 0x800745ba"
+  ],
+  "0x800745e8": [
+   "0x80075ca8",
+   "code exact"
+  ],
+  "0x800745ec": [
+   "0x80075cac",
+   "code exact"
+  ],
+  "0x800745ed": [
+   "0x80075cad",
+   "code between 0x800745ec and 0x800745f0"
+  ],
+  "0x80074628": [
+   "0x80075ce8",
+   "code exact"
+  ],
+  "0x80074780": [
+   "0x80075e40",
+   "code exact"
+  ],
+  "0x800760a8": [
+   "0x80077768",
+   "code exact"
+  ],
+  "0x80076158": [
+   "0x80077818",
+   "code exact"
+  ],
+  "0x80076318": [
+   "0x800779d8",
+   "code exact"
+  ],
+  "0x80076348": [
+   "0x80077a08",
+   "code exact"
+  ],
+  "0x800763d8": [
+   "0x80077a98",
+   "code exact"
+  ],
+  "0x800763d9": [
+   "0x80077a99",
+   "code between 0x800763d8 and 0x800763dc"
+  ],
+  "0x80076710": [
+   "0x80077dd0",
+   "code exact"
+  ],
+  "0x80076950": [
+   "0x80078010",
+   "code exact"
+  ],
+  "0x80076951": [
+   "0x80078011",
+   "code between 0x80076950 and 0x80076954"
+  ],
+  "0x80076c60": [
+   "0x80078320",
+   "code exact"
+  ],
+  "0x80076c61": [
+   "0x80078321",
+   "code between 0x80076c60 and 0x80076c64"
+  ],
+  "0x80076c66": [
+   "0x80078326",
+   "code exact"
+  ],
+  "0x800770e8": [
+   "0x800787a8",
+   "code exact"
+  ],
+  "0x800770f8": [
+   "0x800787b8",
+   "code exact"
+  ],
+  "0x80077540": [
+   "0x80078c00",
+   "code exact"
+  ],
+  "0x80077686": [
+   "0x80078d46",
+   "code exact"
+  ],
+  "0x80079498": [
+   "0x8007ab58",
+   "code exact"
+  ],
+  "0x800794a8": [
+   "0x8007ab68",
+   "code exact"
+  ],
+  "0x8008c664": [
+   "0x8008dd24",
+   "code exact"
+  ],
+  "0x800a0b28": [
+   "0x800a21e8",
+   "code between 0x800a0a94 and 0x800a0bb8"
+  ],
+  "0x800a0b50": [
+   "0x800a2210",
+   "code between 0x800a0a94 and 0x800a0bb8"
+  ],
+  "0x800a129c": [
+   "0x800a295c",
+   "code between 0x800a128c and 0x800a12f2"
+  ],
+  "0x800a153c": [
+   "0x800a2bfc",
+   "code exact"
+  ],
+  "0x800a1bd4": [
+   "0x800a3294",
+   "code between 0x800a18d0 and 0x800a1f1c"
+  ],
+  "0x800a32ea": [
+   "0x800a49a0",
+   "code exact"
+  ],
+  "0x800a68dc": [
+   "0x800a7fc0",
+   "scatter table"
+  ],
+  "0x800a691c": [
+   "0x800a8000",
+   "scatter table"
+  ],
+  "0x800a6930": [
+   "0x800a8014",
+   "scatter table"
+  ],
+  "0x800a6934": [
+   "0x800a8018",
+   "scatter table"
+  ],
+  "0x800a6940": [
+   "0x800a8024",
+   "scatter table"
+  ],
+  "0x800a6944": [
+   "0x800a8028",
+   "scatter table"
+  ],
+  "0x800a694c": [
+   "0x800a8030",
+   "scatter table"
+  ],
+  "0x800a695c": [
+   "0x800a8040",
+   "scatter table"
+  ],
+  "0x800a6980": [
+   "0x800a8080",
+   "record source"
+  ],
+  "0x800a9408": [
+   "0x800aac08",
+   "DSP source"
+  ],
+  "0x800a9688": [
+   "0x800aae88",
+   "DSP source"
+  ],
+  "0x800b0a00": [
+   "0x800b2208",
+   "DSP source"
+  ],
+  "0x800b1180": [
+   "0x800b2988",
+   "DSP source"
+  ],
+  "0x800b6b00": [
+   "0x800b8308",
+   "image end"
+  ],
+  "0x801f5f00": [
+   "0x800e2f00",
+   "data exact"
+  ],
+  "0x801f6090": [
+   "0x800e3094",
+   "data exact"
+  ],
+  "0x801f8c48": [
+   "0x800e5c48",
+   "data exact"
+  ],
+  "0x801f8e5c": [
+   "0x800e5e5c",
+   "data exact"
+  ],
+  "0x801f8ed8": [
+   "0x800e5ed8",
+   "data between 0x801f8ecc and 0x801f8edc"
+  ],
+  "0x801f8edc": [
+   "0x800e5edc",
+   "data exact"
+  ],
+  "0x801f8ee0": [
+   "0x800e5ee0",
+   "data between 0x801f8edc and 0x801f8f10"
+  ],
+  "0x801f8f1c": [
+   "0x800e5f28",
+   "data exact"
+  ],
+  "0x801f8f20": [
+   "0x800e5f2c",
+   "data exact"
+  ],
+  "0x801f8f28": [
+   "0x800e5f34",
+   "data exact"
+  ],
+  "0x801f8f2c": [
+   "0x800e5f38",
+   "data exact"
+  ],
+  "0x801f8f30": [
+   "0x800e5f3c",
+   "data exact"
+  ],
+  "0x801f8f34": [
+   "0x800e5f40",
+   "data exact"
+  ],
+  "0x801f8f38": [
+   "0x800e5f44",
+   "data exact"
+  ],
+  "0x801f8f3c": [
+   "0x800e5f48",
+   "data exact"
+  ],
+  "0x801f9020": [
+   "0x800e6030",
+   "data between 0x801f901c and 0x801f9038"
+  ],
+  "0x801f9024": [
+   "0x800e6034",
+   "data between 0x801f901c and 0x801f9038"
+  ],
+  "0x801f9048": [
+   "0x800e6058",
+   "data between 0x801f9038 and 0x801f90ac"
+  ],
+  "0x801f9050": [
+   "0x800e6060",
+   "data between 0x801f9038 and 0x801f90ac"
+  ],
+  "0x801f9060": [
+   "0x800e6070",
+   "data between 0x801f9038 and 0x801f90ac"
+  ],
+  "0x801f9108": [
+   "0x800e6118",
+   "data exact"
+  ],
+  "0x801f910c": [
+   "0x800e611c",
+   "data between 0x801f9108 and 0x801f912c"
+  ],
+  "0x801f9110": [
+   "0x800e6120",
+   "data between 0x801f9108 and 0x801f912c"
+  ],
+  "0x801f9270": [
+   "0x800e6280",
+   "data exact"
+  ],
+  "0x80212e00": [
+   "0x800ffe00",
+   "data exact"
+  ],
+  "0x8021383c": [
+   "0x8010083c",
+   "data exact"
+  ],
+  "0x8023d174": [
+   "0x8012a174",
+   "data between 0x8023d120 and 0x8023d18c"
+  ],
+  "0x8023e398": [
+   "0x8012b398",
+   "data exact"
+  ],
+  "0x80440dc8": [
+   "0x8032ddc8",
+   "data exact"
+  ],
+  "0x804430d8": [
+   "0x803300d8",
+   "data between 0x80440dc8 and 0x80443384"
+  ],
+  "0x80443154": [
+   "0x80330154",
+   "data between 0x80440dc8 and 0x80443384"
+  ],
+  "0x8044337f": [
+   "0x8033037f",
+   "data between 0x80440dc8 and 0x80443384"
+  ],
+  "0x804439a0": [
+   "0x803309a0",
+   "data exact"
+  ],
+  "0x80445524": [
+   "0x80332524",
+   "data exact"
+  ],
+  "0x804467f8": [
+   "0x803337f8",
+   "data exact"
+  ],
+  "0x804467fc": [
+   "0x803337fc",
+   "data exact"
+  ],
+  "0x80446800": [
+   "0x80333800",
+   "data exact"
+  ],
+  "0x80446840": [
+   "0x80333840",
+   "data exact"
+  ],
+  "0x80446894": [
+   "0x80333894",
+   "data exact"
+  ],
+  "0x80446940": [
+   "0x80333940",
+   "data exact"
+  ],
+  "0x80446da4": [
+   "0x80333da4",
+   "data between 0x80446da0 and 0x80446da8"
+  ],
+  "0x80446db0": [
+   "0x80333db0",
+   "data exact"
+  ],
+  "0x80446dc0": [
+   "0x80333dc0",
+   "data between 0x80446dbc and 0x80446dc4"
+  ],
+  "0x80540a0c": [
+   "0x8042da0c",
+   "data exact"
+  ],
+  "0x80570c0c": [
+   "0x8045dc0c",
+   "data exact"
+  ],
+  "0x80570c10": [
+   "0x8045dc10",
+   "data exact"
+  ],
+  "0x80570c14": [
+   "0x8045dc14",
+   "data between 0x80570c10 and 0x80570c48"
+  ],
+  "0x80578ebc": [
+   "0x80465ebc",
+   "data exact"
+  ],
+  "0x80578ec0": [
+   "0x80465ec0",
+   "data between 0x80578ebc and 0x80578ec4"
+  ],
+  "0x8062939c": [
+   "0x8051639c",
+   "data exact"
+  ],
+  "0x80629474": [
+   "0x80516474",
+   "data exact"
+  ],
+  "0x8062990e": [
+   "0x8051690e",
+   "data exact"
+  ],
+  "0x80629b60": [
+   "0x80516b60",
+   "data between 0x80629b58 and 0x80629bb8"
+  ],
+  "0x806b2f20": [
+   "0x8059ff20",
+   "data exact"
+  ],
+  "0x806b3954": [
+   "0x805a0dc0",
+   "data exact"
+  ],
+  "0x807348cc": [
+   "0x80621d38",
+   "data exact"
+  ],
+  "0x807348d0": [
+   "0x80621d3c",
+   "data exact"
+  ],
+  "0x80735180": [
+   "0x806225ec",
+   "data exact"
+  ],
+  "0x80735b80": [
+   "0x80622fe0",
+   "data exact"
+  ],
+  "0x8077ca26": [
+   "0x80669e86",
+   "data exact"
+  ],
+  "0x8077ca30": [
+   "0x80669e90",
+   "data exact"
+  ],
+  "0x8077ce70": [
+   "0x8066a2d0",
+   "data between 0x8077ca30 and 0x80780528"
+  ],
+  "0x8077e87c": [
+   "0x8066bcdc",
+   "data between 0x8077ca30 and 0x80780528"
+  ],
+  "0x808c7528": [
+   "0x807b4988",
+   "data exact"
+  ],
+  "0x808cc524": [
+   "0x807b9984",
+   "data exact"
+  ],
+  "0x808e291c": [
+   "0x807cfd9c",
+   "data exact"
+  ],
+  "0x80960000": [
+   "0x8084d480",
+   "data between 0x8095ffe0 and 0x80960028"
+  ],
+  "0x80960078": [
+   "0x80960078",
+   "free in both images"
+  ],
+  "0x80960080": [
+   "0x80960080",
+   "free in both images"
+  ],
+  "0x809600dc": [
+   "0x809600dc",
+   "free in both images"
+  ],
+  "0x809600e0": [
+   "0x809600e0",
+   "free in both images"
+  ],
+  "0x809600e4": [
+   "0x809600e4",
+   "free in both images"
+  ],
+  "0x809600e8": [
+   "0x809600e8",
+   "free in both images"
+  ],
+  "0x809607a0": [
+   "0x809607a0",
+   "free in both images"
+  ],
+  "0x809607c0": [
+   "0x809607c0",
+   "free in both images"
+  ],
+  "0x809608c0": [
+   "0x809608c0",
+   "free in both images"
+  ],
+  "0x80960960": [
+   "0x80960960",
+   "free in both images"
+  ],
+  "0x80960da0": [
+   "0x80960da0",
+   "free in both images"
+  ],
+  "0x80961de0": [
+   "0x80961de0",
+   "free in both images"
+  ],
+  "0x80962680": [
+   "0x80962680",
+   "free in both images"
+  ],
+  "0x809626c0": [
+   "0x809626c0",
+   "free in both images"
+  ],
+  "0x80962720": [
+   "0x80962720",
+   "free in both images"
+  ]
+ },
+ "unmapped": [
+  {
+   "address": "0x20015e10",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_audio_invocation.py"
+   ]
+  },
+  {
+   "address": "0x20015e2c",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_audio_invocation.py",
+    "tests/emulation/verify_session_handover.py"
+   ]
+  },
+  {
+   "address": "0x20015e4c",
+   "why": "no nearby reference",
+   "used_in": [
+    "src/capture/master/master_ref.c",
+    "tests/emulation/verify_master_ref.py"
+   ]
+  },
+  {
+   "address": "0x20020000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_pad_protocol.py",
+    "tests/emulation/verify_reload_queue_audit.py"
+   ]
+  },
+  {
+   "address": "0x20021000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_pad_protocol.py"
+   ]
+  },
+  {
+   "address": "0x20022000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_firmware_workflow.py",
+    "tests/emulation/verify_pad_protocol.py"
+   ]
+  },
+  {
+   "address": "0x20024000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_firmware_workflow.py"
+   ]
+  },
+  {
+   "address": "0x20026000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_firmware_workflow.py"
+   ]
+  },
+  {
+   "address": "0x20030000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_reload_queue_audit.py"
+   ]
+  },
+  {
+   "address": "0x2003f000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_master_ref.py",
+    "tests/emulation/verify_stereo_aux.py",
+    "tests/emulation/verify_uncompressed_tap.py"
+   ]
+  },
+  {
+   "address": "0x20210000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_capture_packing.py",
+    "tests/emulation/verify_capture_startup.py",
+    "tests/emulation/verify_master_everyday.py"
+   ]
+  },
+  {
+   "address": "0x2021fff0",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_capture_packing.py",
+    "tests/emulation/verify_capture_startup.py"
+   ]
+  },
+  {
+   "address": "0x2022d63a",
+   "why": "DSP bytes changed",
+   "used_in": [
+    "tests/emulation/verify_aux_limiter.py"
+   ]
+  },
+  {
+   "address": "0x2022e000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_aux_limiter.py"
+   ]
+  },
+  {
+   "address": "0x80001000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_capture_packing.py",
+    "tests/emulation/verify_master_everyday.py",
+    "tests/emulation/verify_overdub_prototype.py",
+    "tests/emulation/verify_pad_protocol.py",
+    "tests/emulation/verify_stereo_aux.py",
+    "tools/firmware/audit_capture_packing.py",
+    "tools/firmware/capture_jump_patches.py",
+    "tools/firmware/plan_capture_hooks.py",
+    "tools/firmware/plan_simple_capture.py"
+   ]
+  },
+  {
+   "address": "0x80001401",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_capture_packing.py",
+    "tests/emulation/verify_master_everyday.py"
+   ]
+  },
+  {
+   "address": "0x80002878",
+   "why": "code shifts differ around it (+0x0, +0x88)",
+   "used_in": [
+    "tests/emulation/verify_stereo_aux.py",
+    "tests/emulation/verify_stereo_aux_hooks.py"
+   ]
+  },
+  {
+   "address": "0x80002ac0",
+   "why": "code shifts differ around it (+0x88, +0x90)",
+   "used_in": [
+    "src/capture/master/stereo_aux.c",
+    "tests/emulation/verify_stereo_aux_hooks.py",
+    "tools/firmware/plan_master_ref.py"
+   ]
+  },
+  {
+   "address": "0x80034e58",
+   "why": "code shifts differ around it (+0x1590, +0x1552)",
+   "used_in": [
+    "tests/emulation/verify_auto_requests.py",
+    "tests/emulation/verify_control_drain.py",
+    "tools/firmware/plan_capture_hooks.py"
+   ]
+  },
+  {
+   "address": "0x80034e5c",
+   "why": "code shifts differ around it (+0x1590, +0x1552)",
+   "used_in": [
+    "tools/firmware/plan_capture_hooks.py"
+   ]
+  },
+  {
+   "address": "0x80034f40",
+   "why": "code shifts differ around it (+0x1590, +0x1552)",
+   "used_in": [
+    "tests/emulation/verify_auto_requests.py",
+    "tests/emulation/verify_capture_integration.py",
+    "tests/emulation/verify_control_transport.py",
+    "tests/emulation/verify_emulator_bridge.py",
+    "tests/emulation/verify_record_events.py",
+    "tests/emulation/verify_record_scheduler.py",
+    "tests/emulation/verify_request_router.py",
+    "tests/emulation/verify_session_handover.py",
+    "tests/emulation/verify_transport_shutdown.py",
+    "tools/firmware/plan_capture_hooks.py"
+   ]
+  },
+  {
+   "address": "0x80034f44",
+   "why": "code shifts differ around it (+0x1590, +0x1552)",
+   "used_in": [
+    "tests/emulation/verify_emulator_bridge.py",
+    "tools/firmware/plan_capture_hooks.py"
+   ]
+  },
+  {
+   "address": "0x80034f4c",
+   "why": "code shifts differ around it (+0x1590, +0x1552)",
+   "used_in": [
+    "tests/emulation/verify_emulator_bridge.py"
+   ]
+  },
+  {
+   "address": "0x80034fc0",
+   "why": "code shifts differ around it (+0x152e, +0x152c)",
+   "used_in": [
+    "tests/emulation/verify_emulator_bridge.py",
+    "tools/firmware/plan_capture_hooks.py"
+   ]
+  },
+  {
+   "address": "0x80034fc6",
+   "why": "code shifts differ around it (+0x152e, +0x152c)",
+   "used_in": [
+    "tools/firmware/plan_capture_hooks.py"
+   ]
+  },
+  {
+   "address": "0x80035030",
+   "why": "code shifts differ around it (+0x152c, +0x1528)",
+   "used_in": [
+    "tests/emulation/verify_request_router.py"
+   ]
+  },
+  {
+   "address": "0x800360e2",
+   "why": "code shifts differ around it (+0x1528, +0x1520)",
+   "used_in": [
+    "tools/firmware/build_added_code_probe.py"
+   ]
+  },
+  {
+   "address": "0x800360e4",
+   "why": "code shifts differ around it (+0x1528, +0x1520)",
+   "used_in": [
+    "tools/firmware/build_added_code_probe.py"
+   ]
+  },
+  {
+   "address": "0x8004b6d8",
+   "why": "code shifts differ around it (+0x1600, +0x1648)",
+   "used_in": [
+    "tests/emulation/verify_admission_gate.py",
+    "tests/emulation/verify_record_events.py",
+    "tests/emulation/verify_record_scheduler.py"
+   ]
+  },
+  {
+   "address": "0x8004b708",
+   "why": "code shifts differ around it (+0x1600, +0x1648)",
+   "used_in": [
+    "tests/emulation/verify_request_router.py"
+   ]
+  },
+  {
+   "address": "0x8004b718",
+   "why": "code shifts differ around it (+0x1600, +0x1648)",
+   "used_in": [
+    "tests/emulation/verify_control_drain.py",
+    "tests/emulation/verify_control_transport.py",
+    "tests/emulation/verify_record_scheduler.py",
+    "tests/emulation/verify_request_router.py"
+   ]
+  },
+  {
+   "address": "0x8004b74a",
+   "why": "code shifts differ around it (+0x1600, +0x1648)",
+   "used_in": [
+    "tests/emulation/verify_request_router.py"
+   ]
+  },
+  {
+   "address": "0x800a1e2c",
+   "why": "no nearby reference",
+   "used_in": [
+    "tools/firmware/audit_capture_packing.py"
+   ]
+  },
+  {
+   "address": "0x800a32e0",
+   "why": "code shifts differ around it (+0x16c0, +0x16b6)",
+   "used_in": [
+    "tests/emulation/verify_recording_writer.py"
+   ]
+  },
+  {
+   "address": "0x801f5400",
+   "why": "no nearby reference",
+   "used_in": [
+    "tools/firmware/capture_jump_patches.py",
+    "tools/firmware/plan_capture_hooks.py",
+    "tools/firmware/plan_capture_startup.py",
+    "tools/firmware/plan_capture_transitions.py"
+   ]
+  },
+  {
+   "address": "0x801f5401",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_capture_placement.py"
+   ]
+  },
+  {
+   "address": "0x8060ff80",
+   "why": "no nearby reference",
+   "used_in": [
+    "src/capture/master/master_ref.c",
+    "tests/emulation/verify_firmware_workflow.py",
+    "tests/emulation/verify_master_ref.py",
+    "tests/emulation/verify_recording_writer.py"
+   ]
+  },
+  {
+   "address": "0x808cb600",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_stereo_aux_hooks.py"
+   ]
+  },
+  {
+   "address": "0x808e2fe0",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_master_ref.py"
+   ]
+  },
+  {
+   "address": "0x8095ffd8",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_master_ref.py"
+   ]
+  },
+  {
+   "address": "0x80bb93ff",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_capture_startup.py"
+   ]
+  },
+  {
+   "address": "0x80f00000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_master_ref.py"
+   ]
+  }
+ ]
+}

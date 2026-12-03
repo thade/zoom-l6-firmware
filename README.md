@@ -2,8 +2,9 @@
 
 Unofficial replacement firmware for the original **Zoom LiveTrak L6** (not
 the L6max). It lets you overdub using only the mixer, and adds a stereo AUX
-send you can switch on and off. Version **0.3.1**, made from Zoom's own
-firmware **v1.10**.
+send you can switch on and off. Version **0.4.0**, made from Zoom's own
+firmware **v1.20**. It has the same features as 0.3.1, which was made from
+v1.10.
 
 This is independent work, not affiliated with or endorsed by Zoom. Zoom's
 firmware is not included. You download it from Zoom, and the
@@ -33,9 +34,11 @@ new firmware file on your own computer. You can also
 - **This replaces your mixer's firmware.** If a firmware ever fails to start,
   you can put Zoom's own firmware back from the card, because the small
   built-in program that performs updates is never changed by this project.
-  This was tested with a deliberately broken firmware (see
+  This was tested on 16 October 2026 with a deliberately broken firmware and
+  Zoom's v1.10 (see
   [If the mixer won't start](#if-the-mixer-wont-start-after-an-update)).
-  It is good evidence, not a guarantee.
+  Zoom's v1.20 update does not replace that program either, but the test
+  has not been repeated with v1.20. It is good evidence, not a guarantee.
 - **Zoom's licence forbids altering or reverse-engineering its firmware
   without permission.** Installing this is your decision and your
   responsibility. This project's MIT licence covers its own code only and
@@ -43,18 +46,24 @@ new firmware file on your own computer. You can also
 - **Testing has been limited.** These features have been used every day on
   one mixer since 12 October 2026. The stereo send was measured at the AUX
   jacks on 17 October with 0.3.0, and the 0.3.1 file was installed and its
-  switches and a take checked on 15 November. Some situations have only been
-  tested in a software simulation of the mixer, not on a real one (see
+  switches and a take checked on 15 November. 0.4.0 was installed on
+  3 December; its switches, takes, overdubs, history, pad anchors, stereo
+  send, File Transfer Mode, Zoom's quick card test and MIDI clock during a
+  take were checked
+  ([experiment 44](experiments/44-release/README.md)). Some situations
+  have only been tested in a software simulation of the mixer (see
   [Known limitations](#known-limitations)).
 
 ## What you need
 
-- A Zoom LiveTrak **L6** (not the L6max) with firmware v1.10, and a microSD
+- A Zoom LiveTrak **L6** (not the L6max), and a microSD
   card that was formatted in the L6.
 - A computer with a web browser. In Chrome or Edge the patcher page can also
   send the file to the mixer for you; in any other browser you copy it to
   the card yourself.
-- Zoom's own v1.10 firmware download (the patcher page links to it).
+- Zoom's own v1.20 firmware download (the patcher page links to it). Zoom
+  no longer offers v1.10. If you kept its zip from an earlier install, the
+  patcher page makes 0.3.1 from it.
 
 To build the file from source instead, see
 [Building and developing](#building-and-developing).
@@ -63,14 +72,16 @@ To build the file from source instead, see
 
 1. **Make the firmware file.** Open the
    [patcher page](https://thade.github.io/zoom-l6-firmware/), download
-   Zoom's v1.10 zip from the link there, and drop the zip on the page. It
+   Zoom's v1.20 zip from the link there, and drop the zip on the page. It
    makes `L6.BIN` on your computer; nothing is uploaded. In Chrome or Edge
    the page can then send the file to the mixer for you: follow its steps,
    then skip to **Update the mixer** below.
 2. **Copy `L6.BIN` to the card** (if the page didn't do it for you). Either
    put the card in a card reader, or connect the mixer by USB and click
    **File Transfer Mode** in ZOOM L6 Editor (Zoom's free app; File Transfer
-   Mode makes the card appear on your computer as a drive). Copy `L6.BIN`
+   Mode makes the card appear on your computer as a drive). With 0.4.0, as
+   with Zoom's v1.20, use ZOOM L6 Editor 2.1.0, because version 2.0.0
+   refuses to connect. Copy `L6.BIN`
    to the card's top folder, next to `RECORDER` and `SOUND_PAD`, replacing
    any `L6.BIN` already there. Then eject the card.
 3. **Update the mixer.** Power it from its USB port (batteries may not be
@@ -195,8 +206,8 @@ lights, and your computer doesn't see it over USB. The mixer is not broken.
 You can fix it from the card.
 
 1. **Put Zoom's own firmware on the card.** Take the card out, put it in a
-   card reader on your computer, and copy the `L6.BIN` from Zoom's own v1.10
-   zip into the card's top folder, replacing the one there. (You need a card
+   card reader on your computer, and copy the `L6.BIN` from Zoom's own
+   v1.20 zip into the card's top folder, replacing the one there. (You need a card
    reader for this, because a stuck mixer can't show you its card.) Put the
    card back in the mixer.
 2. **Switch the mixer off completely.** Unplug *both* USB cables and take
@@ -229,13 +240,16 @@ The test is written up in
   not been tried.
 - On 0.3.0 and earlier, the AUX 1 + AUX 2 and EFX + PAN holds stop
   responding after 24.9 days of continuous power, until the mixer is
-  restarted. 0.3.1 fixes this. The fix was tested in a software simulation of
-  the mixer; a mixer has not yet been left on that long with 0.3.1.
+  restarted. 0.3.1 and later fix this. The fix was tested in a software
+  simulation of the mixer; a mixer has not yet been left on that long with
+  0.3.1 or 0.4.0.
+- With 0.4.0 installed, the quick SD card test that Zoom added in v1.20
+  passed. The full test has not been run.
 
 ## Building and developing
 
 - **[Build from source](docs/setup.md).** macOS or Linux, git and Python 3.12
-  or newer; the build produces `release/0.3.1/L6.BIN`.
+  or newer; the build produces `release/0.4.0/L6.BIN`.
 - **Installer script.** With the mixer's card mounted,
   `python tools/device/install_release.py --eject` copies the built `L6.BIN`
   to it (after backing up the card's existing `L6.BIN` and settings file) and

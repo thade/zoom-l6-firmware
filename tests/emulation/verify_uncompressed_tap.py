@@ -3,6 +3,8 @@
 
 No firmware patch, file writer, hardware access, or complete DSP emulation.
 """
+from stock_target import S,TARGET
+SCATTER=TARGET['scatter']
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE
 from unicorn.arm_const import (UC_CPU_ARM_CORTEX_M7,UC_ARM_REG_FPEXC,
@@ -12,20 +14,22 @@ from verify_pad_protocol import ROOT,IMAGE,BIAS
 from verify_firmware_workflow import put32
 from verify_scheduling_boundaries import stop
 
-B=0x20010a48
+B=S(0x20010a48)
 MIX=B+0x33b8
 STAGING=B+0x1610
-RING=0x81429800
-STRIDE=0xea600
+# The stock ring: twelve lanes at a fixed base the stream reader names
+# (v1.10 0x81429800, 5 s lanes; v1.20 0x81235800, 6 s lanes).
+RING=TARGET['ring']
+STRIDE=TARGET['ring_frames']*4
 
 def packed(values):return struct.pack('<%df'%len(values),*values)
 
 class TapRig:
     def __init__(self,cpu_model=UC_CPU_ARM_CORTEX_M7,mclass=True):
         self.m=Emulator(cpu_model,mclass);m=self.m
-        m.stack=0x2003f000
-        m.uc.mem_map(0x20220000,0x10000)
-        m.uc.mem_write(0x20220000,IMAGE[0x800a9408-BIAS:0x800a9408-BIAS+0xd6dc])
+        m.stack=S(0x2003f000)
+        m.uc.mem_map(S(0x20220000),0x10000)
+        m.uc.mem_write(S(0x20220000),IMAGE[SCATTER[0]-BIAS:SCATTER[0]-BIAS+SCATTER[2]])
         m.uc.mem_map(0x81000000,0x1000000)
         m.uc.reg_write(UC_ARM_REG_FPEXC,0x40000000)
         self.floats(B+0x54f4,[1]*4)
@@ -48,24 +52,24 @@ class TapRig:
             1,p,p+0x400,0,0,128,0,128,0,0x3f800000,0,0,0,0,0))
         self.floats(B+0x54f4+index*4,[gain])
     def mix(self):
-        self.window(0x20220ac8,0x20221792)
-        self.m.invoke(0x20224b90,[])
+        self.window(S(0x20220ac8),S(0x20221792))
+        self.m.invoke(S(0x20224b90),[])
     def gain(self,value):
         self.floats(B+0x6214,[value])
         self.m.uc.reg_write(UC_ARM_REG_R4,B)
-        self.window(0x202269f8,0x20227136)
+        self.window(S(0x202269f8),S(0x20227136))
     def stock_staging(self):
         self.m.uc.reg_write(UC_ARM_REG_R11,B)
-        self.window(0x202280e0,0x202281c6)
+        self.window(S(0x202280e0),S(0x202281c6))
     def enqueue(self,position=0):
         m=self.m;put32(m,B+0x53e4,position)
         m.uc.reg_write(UC_ARM_REG_R11,B);m.uc.reg_write(UC_ARM_REG_R4,64)
         m.uc.reg_write(UC_ARM_REG_S18,0x3f800000)
-        self.window(0x2022a55a,0x2022a77a)
+        self.window(S(0x2022a55a),S(0x2022a77a))
     def read_stream(self,index,channels=2,position=0):
         # Original function arguments 5/6: channel count and bytes/sample.
         self.m.uc.mem_write(self.m.stack,struct.pack('<2I',channels,4))
-        n=self.m.invoke(0x80018fd0,[position,0x21030000,64,index])
+        n=self.m.invoke(S(0x80018fd0),[position,0x21030000,64,index])
         assert n==64*channels*4
         return self.raw(0x21030000,n)
 

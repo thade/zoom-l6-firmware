@@ -4,6 +4,7 @@
 Request allocation/binding is compiled; kernel delivery, file registration and
 selected callee effects remain explicit fixtures. No device access.
 """
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE
 from unicorn import arm_const as A
@@ -14,8 +15,8 @@ from verify_extra_capture import ELF
 from verify_pad_protocol import ROOT,IMAGE
 from verify_firmware_workflow import put32
 
-ENTRIES={0x80034f40:'ct_record_request',0x80034d18:'ct_stop_request',0x80034e58:'ct_play_request',
-         0x80035038:'ct_stop_argument',0x800350d8:'ct_stop_other'}
+ENTRIES={S(0x80034f40):'ct_record_request',S(0x80034d18):'ct_stop_request',S(0x80034e58):'ct_play_request',
+         S(0x80035038):'ct_stop_argument',S(0x800350d8):'ct_stop_other'}
 
 class AutoRig(TransportRig):
     def __init__(self):
@@ -26,15 +27,15 @@ class AutoRig(TransportRig):
             def redirect(uc,a,s,u,name=name):
                 if self.entries_enabled:uc.reg_write(A.UC_ARM_REG_PC,self.syms[name])
             m.uc.hook_add(UC_HOOK_CODE,redirect,begin=address,end=address)
-        m.hooks[0x80007ad0]=lambda a:0
-        m.hooks[0x80006958]=lambda a:0
-        m.hooks[0x8000ad10]=lambda a:1
-        m.hooks[0x8004b890]=lambda a:0
+        m.hooks[S(0x80007ad0)]=lambda a:0
+        m.hooks[S(0x80006958)]=lambda a:0
+        m.hooks[S(0x8000ad10)]=lambda a:1
+        m.hooks[S(0x8004b890)]=lambda a:0
     def slots(self):return [T+self.alayout[1]+i*self.alayout[0] for i in range(self.alayout[2])]
     def newest(self):return max(self.slots(),key=lambda q:word(self.m,q+8))
-    def request(self,ui=0,busy=0,reject=False,entry=0x80034f40):
-        request_setup(self.m,ui,busy);self.m.hooks[0x800763d8]=self.kernel_send
-        if reject:self.m.hooks[0x80006290]=lambda a:1
+    def request(self,ui=0,busy=0,reject=False,entry=S(0x80034f40)):
+        request_setup(self.m,ui,busy);self.m.hooks[S(0x800763d8)]=self.kernel_send
+        if reject:self.m.hooks[S(0x80006290)]=lambda a:1
         self.m.invoke(entry,[0xffffffff])
         assert word(self.m,DEPTH)==0
         return self.newest() # observe only; does not allocate/bind/complete
@@ -52,7 +53,7 @@ def main():
         for _ in range(4):r.block();assert r.pump()==11
         stopq=r.request(1,entry=endpoint);r.idle_scopes();assert stopq!=q and not r.released(stopq)
         r.dispatch_all();assert r.released(stopq) and r.pump()==0
-        if endpoint==0x80035038:assert struct.unpack_from('<I',r.callback_args[-1][1])[0]==0xffffffff
+        if endpoint==S(0x80035038):assert struct.unpack_from('<I',r.callback_args[-1][1])[0]==0xffffffff
         r.validate(payload(64,320))
     passed('automatic_start_and_all_five_stop_paths_keep_exact_extra_audio',frames=256)
 
@@ -83,13 +84,13 @@ def main():
     assert word(r.m,q+8)!=0 and word(r.m,q+36)==1
     passed('failed_send_retains_request_after_automatic_caller_exit')
 
-    r=AutoRig();r.block();q=r.request(0,entry=0x80034e58);r.idle_scopes()
-    assert r.released(q) and struct.unpack_from('<I',r.sent[-1])[0]==0x8004b891
+    r=AutoRig();r.block();q=r.request(0,entry=S(0x80034e58));r.idle_scopes()
+    assert r.released(q) and struct.unpack_from('<I',r.sent[-1])[0]==S(0x8004b891)
     r.dispatch_all();assert word(r.m,T+16)==0
     r.request();r.dispatch_all();r.block();r.finish();r.validate(payload(64,128))
     passed('play_start_message_remains_stock_and_provisional_capture_request_is_released')
 
-    for alias in (0x8002d7b8,0x80008a20):
+    for alias in (S(0x8002d7b8),S(0x80008a20)):
         r=AutoRig();r.block();r.request();r.dispatch_all();r.block()
         r.request(1,entry=alias);r.dispatch_all();assert r.pump()==0
         r.validate(payload(64,128));r.idle_scopes()
@@ -105,18 +106,18 @@ def main():
     r=AutoRig();r.block();r.request();r.dispatch_all();r.block()
     for q in r.slots():put32(r.m,q+64,1)
     r.request(1)
-    assert struct.unpack_from('<I',r.sent[-1])[0]==0x8004ba41
+    assert struct.unpack_from('<I',r.sent[-1])[0]==S(0x8004ba41)
     assert word(r.m,T+16)==26;r.assert_failed()
     passed('pool_exhaustion_preserves_ordinary_request_and_cancels_optional_capture')
 
     snapshots=[]
     for enabled in (False,True):
         r=AutoRig();r.entries_enabled=enabled;m=r.m;request_setup(m,0,1)
-        m.hooks[0x800763d8]=r.kernel_send
+        m.hooks[S(0x800763d8)]=r.kernel_send
         regs=[getattr(A,'UC_ARM_REG_R'+str(i)) for i in range(4,12)]
         values=[0x12340000+i*0x101 for i in range(len(regs))]
         for reg,v in zip(regs,values):m.uc.reg_write(reg,v)
-        result=m.invoke(0x80034f40,[0xffffffff])
+        result=m.invoke(S(0x80034f40),[0xffffffff])
         snapshots.append((result,[m.uc.reg_read(reg) for reg in regs],m.uc.reg_read(A.UC_ARM_REG_SP)))
         assert snapshots[-1][1]==values and snapshots[-1][2]==m.stack
     assert snapshots[0]==snapshots[1]
@@ -129,10 +130,10 @@ def main():
     r.validate(payload(64,128));r.idle_scopes()
     passed('automatic_requests_remain_separate_across_task_identities')
 
-    r=AutoRig();r.block();request_setup(r.m,0,1);r.m.hooks[0x800763d8]=r.kernel_send
+    r=AutoRig();r.block();request_setup(r.m,0,1);r.m.hooks[S(0x800763d8)]=r.kernel_send
     def unexpected_task(a):put32(r.m,TASK,OTHER);return 0
-    r.m.hooks[0x8000ac70]=unexpected_task
-    r.m.invoke(0x80034f40,[0xffffffff]);q=r.newest()
+    r.m.hooks[S(0x8000ac70)]=unexpected_task
+    r.m.invoke(S(0x80034f40),[0xffffffff]);q=r.newest()
     assert word(r.m,T+16)==29 and word(r.m,T+24)==q
     assert word(r.m,q+64)==1 and not r.released(q)
     put32(r.m,TASK,PRODUCER);r.assert_failed()

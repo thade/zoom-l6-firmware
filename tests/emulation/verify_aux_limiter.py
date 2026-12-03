@@ -9,6 +9,7 @@ series, the one stock computes for the louder side; in mono, or without the
 worker, every byte of state and output is as stock. The stock DSP state
 initialiser fills the limiter state. No device access.
 """
+from stock_target import S,VERSION
 import json,random,struct
 from capstone import Cs,CS_ARCH_ARM,CS_MODE_THUMB,CS_MODE_MCLASS
 from unicorn.arm_const import (UC_ARM_REG_R4,UC_ARM_REG_R5,UC_ARM_REG_R6,UC_ARM_REG_R7,UC_ARM_REG_R8,UC_ARM_REG_R9,
@@ -21,11 +22,11 @@ from capture_jump_patches import SCATTER
 
 ELF=build(trial=False,stereo=True,link=True);PLAN=plan(ELF,trial=False);PACK=PLAN['pack'];NAMES=PACK['names']
 STOCK_DSP=IMAGE[SCATTER[0]-BIAS:SCATTER[0]-BIAS+SCATTER[2]]
-MODE=0x80440dc8+0x30d
+MODE=S(0x80440dc8)+0x30d
 STATE=B+0x6260;PARAMS=B+0x6244
 AUX1,AUX2=B+0x35b8,B+0x36b8
-BLOCK1=(0x20227bdc,0x20227e5c);BLOCK2=(0x20227e5c,0x202280e0)   # each AUX limiter: detector loop, delay and apply
-INIT=0x80011920;INIT_DONE=0x800120c4   # the stock DSP state initialiser, up to after the limiter state
+BLOCK1=(S(0x20227bdc),S(0x20227e5c));BLOCK2=(S(0x20227e5c),S(0x202280e0))   # each AUX limiter: detector loop, delay and apply
+INIT=S(0x80011920);INIT_DONE=S(0x800120c4)   # the stock DSP state initialiser, up to after the limiter state
 RING=0x71;DELAY=0x30;FRAMES=6;FULL=2.0**31  # delay ring length and delay in samples; the threshold is integer full scale
 f32=lambda x:struct.unpack('<f',struct.pack('<f',x))[0]
 SAVED=(UC_ARM_REG_R4,UC_ARM_REG_R5,UC_ARM_REG_R6,UC_ARM_REG_R7,UC_ARM_REG_R8,UC_ARM_REG_R9,UC_ARM_REG_R10,UC_ARM_REG_R11,UC_ARM_REG_SP)
@@ -34,7 +35,7 @@ class Probe(Rig):
     def __init__(self,patched,stereo=True,worker=True):
         super().__init__()
         if patched:
-            self.uc.mem_write(0x20220000,PACK['dsp'])   # the build's DSP code: two call sites changed
+            self.uc.mem_write(S(0x20220000),PACK['dsp'])   # the build's DSP code: two call sites changed
             j=PACK['jumps'];self.uc.mem_write(j['candidate_code_start'],PACK['code'])
             self.uc.mem_write(j['globals_start'],bytes(j['globals_end']-j['globals_start']))
             self.uc.mem_write(NAMES['mr_state'],struct.pack('<I',0x21010000 if worker else 0))
@@ -84,8 +85,8 @@ def main():
     for q in sites.values():
         ins=[f'{i.mnemonic} {i.op_str}'.strip() for i in md.disasm(bytes.fromhex(q['patch']),q['site'])]
         assert ins==[f"movw r0, #{q['target']&0xffff:#x}",f"movt r0, #{q['target']>>16:#x}",'blx r0','nop'],ins
-        assert q['target']==NAMES[q['adapter']] and q['decoded_original']==['vldr s0, [r5]','bl #0x2022d63a','vcmp.f32 s0, s16'],q
-    assert {q['adapter'] for q in PLAN['patches']}>={'sa_ramp','mr_main_receive'} and not any(0x20220000<=q['site']<0x2022e000 for q in PLAN['patches'])
+        assert q['target']==NAMES[q['adapter']] and q['decoded_original']==['vldr s0, [r5]',f'bl #{S(0x2022d63a):#x}','vcmp.f32 s0, s16'],q
+    assert {q['adapter'] for q in PLAN['patches']}>={'sa_ramp','mr_main_receive'} and not any(S(0x20220000)<=q['site']<S(0x2022e000) for q in PLAN['patches'])
     passed('plan_changes_only_the_two_AUX_detector_call_sites_of_the_DSP_code',
            sites=[hex(s) for s in sorted(sites)],routines={q['adapter']:hex(q['target']) for q in sites.values()},
            code_bytes=len(PACK['code']),spare_bytes=PLAN['packing']['spare_bytes'])
@@ -135,7 +136,7 @@ def main():
     from build_master_trial import trial
     from build_deployment_probe import SOURCE
     import recipe as recipes
-    image,_,report,t=trial('release');stock=SOURCE.read_bytes()
+    image,_,report,t=trial('release' if VERSION=='1.20' else 'release_0_3_1');stock=SOURCE.read_bytes()
     recipe=recipes.make(stock,image,t['pack'],report['version'])
     edits=recipe['span']['dsp_edits']
     assert recipe['format']==2 and [e[0] for e in edits]==[q['site']-SCATTER[1] for q in sorted(sites.values(),key=lambda q:q['site'])]

@@ -4,6 +4,7 @@
 Private ARM emulator, bytearray files; filesystem drivers, settings input,
 RTOS and prefetch/conversion effects are explicitly modeled. No hardware I/O.
 """
+from stock_target import S
 import hashlib,json,struct
 from unicorn import UC_HOOK_CODE
 from unicorn.arm_const import UC_ARM_REG_SP,UC_ARM_REG_R0
@@ -13,17 +14,17 @@ from verify_overdub_prototype import ELF,Emulator
 from verify_firmware_workflow import put32
 from verify_scheduling_boundaries import stop
 from verify_pad_protocol import ROOT,IMAGE
-BUSY_WORD=0x807348cc
+BUSY_WORD=S(0x807348cc)
 
 def consume_event(words,busy=1):
     """Independent UI CPU: actual event branch, modeled downstream UI work."""
-    m=Emulator();m.hooks[0x80076950]=lambda a:1
-    m.hooks[0x800763d8]=lambda a:0;m.hooks[0x8001e4d8]=lambda a:0
-    for fn in (0x80002ce8,0x80009840,0x80009930,0x80006b18,0x8000a5d8,0x800075a8):
+    m=Emulator();m.hooks[S(0x80076950)]=lambda a:1
+    m.hooks[S(0x800763d8)]=lambda a:0;m.hooks[S(0x8001e4d8)]=lambda a:0
+    for fn in (S(0x80002ce8),S(0x80009840),S(0x80009930),S(0x80006b18),S(0x8000a5d8),S(0x800075a8)):
         m.hooks[fn]=lambda a:0
-    m.hooks[0x8000ac90]=lambda a:1
+    m.hooks[S(0x8000ac90)]=lambda a:1
     put32(m,BUSY_WORD,busy);m.uc.mem_write(0x21008000,struct.pack('<5I',*words))
-    m.invoke(0x8002d568,[0x21008000])
+    m.invoke(S(0x8002d568),[0x21008000])
     return int.from_bytes(m.uc.mem_read(BUSY_WORD,4),'little')
 
 class ReloadRig(StockRig):
@@ -33,13 +34,13 @@ class ReloadRig(StockRig):
         self.settings_result=0;self.queue_result=0;self.deliver=True;self.event_result=0
         self.expected=[];self.assignment_returns=[];self.callback_returns=[]
         self.before_event=None;self.before_prefetch=None
-        m.hooks[0x80076950]=lambda a:1
-        m.hooks[0x80006410]=lambda a:self.settings_result
-        m.hooks[0x8006e4b8]=self.event
-        m.hooks[0x800483f8]=self.enqueue
-        m.hooks[0x800483a8]=self.dequeue
-        m.hooks[0x800369a8]=self.fill
-        put32(m,0x801f8f3c,0x6543)
+        m.hooks[S(0x80076950)]=lambda a:1
+        m.hooks[S(0x80006410)]=lambda a:self.settings_result
+        m.hooks[S(0x8006e4b8)]=self.event
+        m.hooks[S(0x800483f8)]=self.enqueue
+        m.hooks[S(0x800483a8)]=self.dequeue
+        m.hooks[S(0x800369a8)]=self.fill
+        put32(m,S(0x801f8f3c),0x6543)
         # Lower-level fixture effects are inherited from StockRig. Actual reload,
         # catalogue lookup, validation and loader control flow are not stubbed.
         def classify(uc,a,n,u):
@@ -47,9 +48,9 @@ class ReloadRig(StockRig):
             self.classification.append(struct.unpack('<4I',m.uc.mem_read(sp+8,16)))
         def returned(uc,a,n,u):
             self.callback_returns.append(uc.reg_read(UC_ARM_REG_R0))
-        m.uc.hook_add(UC_HOOK_CODE,classify,begin=0x8004a2e6,end=0x8004a2e6)
-        m.uc.hook_add(UC_HOOK_CODE,returned,begin=0x800362b6,end=0x800362b6)
-        for addr in (0x80049e38,0x80049ec0,0x80049f42,0x80049fc8):
+        m.uc.hook_add(UC_HOOK_CODE,classify,begin=S(0x8004a2e6),end=S(0x8004a2e6))
+        m.uc.hook_add(UC_HOOK_CODE,returned,begin=S(0x800362b6),end=S(0x800362b6))
+        for addr in (S(0x80049e38),S(0x80049ec0),S(0x80049f42),S(0x80049fc8)):
             m.uc.hook_add(UC_HOOK_CODE,lambda uc,a,n,u:self.assignment_returns.append(uc.reg_read(UC_ARM_REG_R0)),begin=addr,end=addr)
         names=names or ['BACKING.WAV']*4
         template=self.take(800)
@@ -58,13 +59,13 @@ class ReloadRig(StockRig):
             path=f'A:\\SOUND_PAD\\PAD{pad+1}\\{name}'
             self.files[path]=bytearray(data)
             putstr(m,0x21005000,name)
-            assert m.invoke(0x80008dd8,[pad,0x21005000,1])==0
+            assert m.invoke(S(0x80008dd8),[pad,0x21005000,1])==0
             putstr(m,CONFIG+0x798+pad*0x20a,path)
             self.expected.append(path)
     def word(self,a):return int.from_bytes(self.m.uc.mem_read(a,4),'little')
     def enqueue(self,a):
         assert a[0]==0x6543
-        raw=bytes(self.m.uc.mem_read(a[1],32));assert int.from_bytes(raw[:4],'little')==0x80049da1
+        raw=bytes(self.m.uc.mem_read(a[1],32));assert int.from_bytes(raw[:4],'little')==S(0x80049da1)
         self.events_reload.append(('send',self.word(BUSY_WORD),self.queue_result))
         if self.deliver:self.messages.append(raw)
         return self.queue_result
@@ -81,19 +82,19 @@ class ReloadRig(StockRig):
         self.prefetch.append(tuple(a[:4]))
         if self.before_prefetch:self.before_prefetch(self)
         return 0
-    def submit(self):return self.m.invoke(0x80008d68,[])
-    def dispatch(self):return self.m.invoke(0x80036290,[])
+    def submit(self):return self.m.invoke(S(0x80008d68),[])
+    def dispatch(self):return self.m.invoke(S(0x80036290),[])
     def run(self):self.submit();self.dispatch()
     def consume(self):
         self.ui=[]
-        self.m.hooks[0x8001e4d8]=lambda a:0
-        self.m.hooks[0x80018350]=lambda a:self.ui.append(('stop',a[0])) or 0
-        self.m.hooks[0x8000ac90]=lambda a:0
-        self.m.hooks[0x80006b18]=lambda a:self.ui.append(('save',self.word(BUSY_WORD))) or 0
-        self.m.hooks[0x8000a5d8]=lambda a:self.ui.append(('refresh',self.word(BUSY_WORD))) or 0
+        self.m.hooks[S(0x8001e4d8)]=lambda a:0
+        self.m.hooks[S(0x80018350)]=lambda a:self.ui.append(('stop',a[0])) or 0
+        self.m.hooks[S(0x8000ac90)]=lambda a:0
+        self.m.hooks[S(0x80006b18)]=lambda a:self.ui.append(('save',self.word(BUSY_WORD))) or 0
+        self.m.hooks[S(0x8000a5d8)]=lambda a:self.ui.append(('refresh',self.word(BUSY_WORD))) or 0
         event=self.events_reload[-1][1:6]
         self.m.uc.mem_write(0x21008000,struct.pack('<5I',*event))
-        self.m.invoke(0x8002d568,[0x21008000])
+        self.m.invoke(S(0x8002d568),[0x21008000])
 
 def main():
     results=[]
@@ -108,7 +109,7 @@ def main():
            completion_event=[1,4,26,0,0],busy_after_callback=1)
 
     r=ReloadRig();r.settings_result=0xffffffff
-    r.m.hooks[0x80008e40]=lambda a:0xffffffff
+    r.m.hooks[S(0x80008e40)]=lambda a:0xffffffff
     r.run()
     # Explicitly no selected fallback cursor in this negative control.
     assert not r.assignment_returns and not r.prefetch
@@ -221,7 +222,7 @@ def main():
     def after_first(uc,a,n,u):
         if not paused:
             paused.append(True);r.m.reached_return=True;uc.emu_stop()
-    hook=r.m.uc.hook_add(UC_HOOK_CODE,after_first,begin=0x800362b6,end=0x800362b6)
+    hook=r.m.uc.hook_add(UC_HOOK_CODE,after_first,begin=S(0x800362b6),end=S(0x800362b6))
     r.dispatch();assert len(r.callback_returns)==1 and len(r.messages)==1
     r.consume();assert r.word(BUSY_WORD)==0 and len(r.messages)==1
     r.m.uc.hook_del(hook)
