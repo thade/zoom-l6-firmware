@@ -90,6 +90,8 @@ def main():
     assert m['zip_deflated']==m['zip_stored']==hashlib.sha256(STOCK.read_bytes()).hexdigest()==stock_target.STOCK_SHA,m
     assert (m['denied'],m['absent'],m['not_card'],m['card_check'],m['supported'])==('permission','absent','not-card',True,[True,False,False]),m
     cases.append(dict(case='send_to_the_mixer_enters_writes_checks_and_leaves_transfer_mode_with_fixed_messages_on_the_editor_port_only',**m))
-    (ROOT/'analysis/patcher_verification.json').write_text(json.dumps(dict(passed=True,groups=len(cases),results=cases),indent=2)+'\n')
-    print(json.dumps(dict(passed=True,groups=len(cases))))
+    # A case skipped for want of its stock file is not a group, and is named.
+    ran=[c for c in cases if 'skipped' not in c];skipped=[f"{c['case']}: {c['skipped']}" for c in cases if 'skipped' in c]
+    (ROOT/'analysis/patcher_verification.json').write_text(json.dumps(dict(passed=True,groups=len(ran),skipped=skipped,results=cases),indent=2)+'\n')
+    print(json.dumps(dict(passed=True,groups=len(ran),**(dict(skipped=skipped) if skipped else {}))))
 if __name__=='__main__':main()

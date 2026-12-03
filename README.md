@@ -80,8 +80,8 @@ To build the file from source instead, see
    put the card in a card reader, or connect the mixer by USB and click
    **File Transfer Mode** in ZOOM L6 Editor (Zoom's free app; File Transfer
    Mode makes the card appear on your computer as a drive). With 0.4.0, as
-   with Zoom's v1.20, the Editor must be version 2.1.0 or later; older ones
-   refuse to connect. Copy `L6.BIN`
+   with Zoom's v1.20, use ZOOM L6 Editor 2.1.0, because version 2.0.0
+   refuses to connect. Copy `L6.BIN`
    to the card's top folder, next to `RECORDER` and `SOUND_PAD`, replacing
    any `L6.BIN` already there. Then eject the card.
 3. **Update the mixer.** Power it from its USB port (batteries may not be
@@ -242,9 +242,9 @@ The test is written up in
   responding after 24.9 days of continuous power, until the mixer is
   restarted. 0.3.1 and later fix this. The fix was tested in a software
   simulation of the mixer; a mixer has not yet been left on that long with
-  0.3.1.
-- Zoom's SD card test, new in v1.20: the quick test passed with 0.4.0
-  installed. The full test, which can take hours, has not been run.
+  0.3.1 or 0.4.0.
+- With 0.4.0 installed, the quick SD card test that Zoom added in v1.20
+  passed. The full test has not been run.
 
 ## Building and developing
 

@@ -1,8 +1,8 @@
 # Browser patcher
 
 A static page that makes the release `L6.BIN` from Zoom's own L6 download
-(v1.20, or v1.10 for someone who kept it), in the browser: no Python, git or
-compiler, and it works on Windows. Nothing is uploaded, and the page contains none of Zoom's firmware.
+(v1.20, or v1.10 for someone who kept it), in the browser. It needs no
+Python, git or compiler, and it works on Windows. Nothing is uploaded, and the page contains none of Zoom's firmware.
 Hosted at https://thade.github.io/zoom-l6-firmware/.
 
 - `index.html` and `page.js`: the page (what the firmware does, get Zoom's file, accept the risks,
@@ -14,8 +14,9 @@ Hosted at https://thade.github.io/zoom-l6-firmware/.
   [tools/firmware/recipe.py](../tools/firmware/recipe.py). It refuses any
   input that is not the recipe's stock `L6.BIN` and any result that is not
   the release's published image. `choose()` picks the recipe whose stock
-  hash the dropped file has: v1.20 (`0517813e…`) gives the current release,
-  and v1.10 (`64f1f36b…`) gives 0.3.1, the last release made from it.
+  hash the dropped file has. A v1.20 file (`0517813e…`) makes the current
+  release, and a v1.10 file (`64f1f36b…`) makes 0.3.1, the last release made
+  from v1.10.
 - `mixer.js`: send to the mixer, in Chrome and Edge on a computer. Over USB
   MIDI (Web MIDI, SysEx) it puts the L6 into File Transfer Mode with the same
   fixed messages and timing as
@@ -37,7 +38,8 @@ Hosted at https://thade.github.io/zoom-l6-firmware/.
   v1.20 say so (`stock_version`); those made from v1.10 do not.
   `recipes/index.json` names the current release and, under `stock`, the
   release offered for each stock version. `?version=` offers one release
-  alone.
+  alone. When that release was made from a stock version Zoom no longer
+  offers, the page says that a kept copy is needed and links the main page.
 
 Checks: `tests/emulation/verify_master_everyday.py` (the committed recipe is
 current and rebuilds the image) and `tests/emulation/verify_patcher.py`

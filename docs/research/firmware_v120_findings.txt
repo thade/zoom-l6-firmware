@@ -4,8 +4,9 @@ Zoom L6 firmware v1.20: what moves for the release (2 December 2026)
 Zoom published L6 System Version 1.20 on its L6 support page in late
 November 2026 and removed v1.10. This note compares the two stock images
 for porting the release (0.3.1, built from v1.10) to 0.4.0
-(experiments/44-release). Sections 0-6 are static reading; section 7 says
-what the port's emulation runs showed. Nothing here ran on the mixer.
+(experiments/44-release). Sections 0-6, 8 and 9 are static reading.
+Section 7 says what the port's emulation runs showed, and section 10 what
+the mixer showed on 3 December 2026.
 
 0. Availability
 https://zoomcorp.com/documents/3581/L6_v1.10_E.zip returns 404 since the
@@ -35,7 +36,7 @@ L6.BIN v1.20: 3,756,544 bytes (same as v1.10), SHA-256
 3. The scatter table
 Table at 0x800a7fc0..0x800a8040 (was 0x800a68dc..0x800a695c); the literal
 at 0x80001990 holds the new end 0x800a8040, and the 64 bytes up to the
-first record source (0x800a8080) are zero, as before. The decompressor at
+first record source (0x800a8080) are zero (36 bytes in v1.10). The decompressor at
 0x80001994 is unchanged. Copy and zero helpers moved by +0x16c0
 (0x8007ab58, 0x8007ab68).
 
@@ -73,8 +74,8 @@ keep their 12 instruction bytes and move to 0x20227c72 (was 0x20227c6a)
 and 0x20227ef6 (was 0x20227eee).
 
 5. MAIN: the release's stock addresses
-tools/firmware/map_stock_versions.py lists all 101 (src/capture/master,
-the link layout and the planners' sites). All code addresses matched
+tools/firmware/map_stock_versions.py lists all 101 v1.10 addresses
+(src/capture/master, the link layout and the planners' sites). All code addresses matched
 once. Shifts grow through the image, from 0 (veneers below 0x80002450,
 including PLAYING 0x80002441) through +0x90 and +0x340 to +0x16c0 near
 0x80076000.

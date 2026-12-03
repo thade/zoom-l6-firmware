@@ -1,7 +1,8 @@
 # Release 0.4.0: made from Zoom's v1.20
 
-[Release 0.3.1](../43-release/README.md) made from Zoom's L6 firmware v1.20
-instead of v1.10. The features are the same. Everyday build.
+Release 0.4.0 is [release 0.3.1](../43-release/README.md) made from Zoom's
+L6 firmware v1.20 instead of v1.10, with the same features. Like 0.3.1 it is
+an everyday build, without the diagnostics.
 
 **Installed 3 December 2026; the checks on the mixer passed. This is
 release 0.4.0.**
@@ -55,8 +56,8 @@ was in INPUT 6 R at power-on. Comparing the two images
   its 0xa2/0xa3 mean MIDI clock detected and lost. The release counts the
   USB pair as storage changes, so its test uses both versions' codes
   (`USB_STOP_EVENT`, `USB_START_EVENT` in `stock.h`). A review found this
-  on 2 December 2026; the address map could not, since the codes are not
-  addresses.
+  on 2 December 2026. The address map could not have found it, because the
+  codes are not addresses.
 - The worker treats Zoom's card test like a recording. While the test
   runs, history, anchors and probes wait, because the test measures the
   card's speed through the recorder's own writer.
@@ -66,8 +67,9 @@ was in INPUT 6 R at power-on. Comparing the two images
 - The added code goes into the same place in v1.20's DSP source span: code
   at 0x800aae88, globals at 0x800b2200, 9,077 bytes to spare.
 - The current sources built for v1.10 give the 0.3.1 image byte for byte
-  (`build_master_trial.py tree_0_3_1`). The port therefore changed only stock
-  addresses and layout.
+  (`build_master_trial.py tree_0_3_1`), so the port changed nothing in the
+  v1.10 build. Built for v1.20, the code also differs in the event codes and
+  the card test wait above.
 
 ## Checks (2 December 2026)
 
@@ -87,15 +89,19 @@ All in emulation, against Zoom's v1.20 image:
   an update, PLAY/STOP and Zoom's v1.20 restore the mixer.
 - `verify_stereo_aux_hooks.py everyday` (6 groups), `verify_long_uptime.py`
   (7 groups), `verify_aux_limiter.py` (6 groups, v1.20's DSP code) and
-  `verify_patcher.py` (3 groups).
-- Against v1.10, with the v1.10 file present: every earlier installed image
-  rebuilds byte for byte, and the current sources give 0.3.1.
+  `verify_patcher.py` (4 groups).
+- Against v1.10, with the v1.10 file present, the everyday and release images of experiments 26 to 36, 38, 40, 41 and 43
+  rebuild byte for byte from their commits or tags, and the current sources
+  give 0.3.1. The diagnostic images of experiments 24, 25, 37 and 39 are not
+  rebuilt.
 
 ## Results (3 December 2026)
 
 Installed over 0.3.1 with `install_release.py --any-image --eject` through
 File Transfer Mode (`l6_transfer_mode.py`), then the PLAY/STOP update. The
 card's previous `L6.BIN` was the 0.3.1 image. Each step below passed.
+Zoom's INPUT 5/6 fix was not checked, because no cable was at hand; the
+release does not touch that code.
 
 1. **Start-up.** The mixer started and worked as a mixer. ZOOM L6 Editor
    2.1.0 showed Device Version 1.20. Editor 2.0.0 refused to connect ("App
@@ -122,12 +128,10 @@ card's previous `L6.BIN` was the 0.3.1 image. Each step below passed.
 9. **MIDI clock during a take.** During a 24 s take, `l6_midi_clock.py`
    sent MIDI Start, 8 s of clock and Stop to the L6's USB MIDI I/O port.
    The take joined the chain and got its `HISTORY.TXT`.
-10. **INPUT 5/6** was not checked (no cable at hand). It is Zoom's own fix,
-    and the release does not touch it.
 
 The diagnostic build `trial_0_4_0` was not installed.
 
 ## Still to do
 
-- Zoom's full card test with 0.4.0 installed.
-- Experiment 41's limiter measurement on 0.4.0.
+The checks still to do on the mixer are in
+[future work](../../docs/future-work.md#release-follow-ups).

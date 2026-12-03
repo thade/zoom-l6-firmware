@@ -12,10 +12,11 @@ Zoom's v1.20 (L6_STOCK=1.20):
   verify_aux_limiter           the two AUX limiter blocks of the copied DSP code, stock and patched
   verify_patcher               the browser patcher's JavaScript under Node (skipped without Node)
 With Reference/L6_v1.10_E/L6.BIN present, in a clone with the release tags,
-it also runs verify_master_everyday against v1.10: every earlier installed
-image rebuilds byte for byte, and the current sources built for v1.10 still
-give the 0.3.1 image. Otherwise this check is skipped and the result says
-why.
+it also runs verify_master_everyday against v1.10: the everyday and release
+images of experiments 26 to 36, 38, 40, 41 and 43 rebuild byte for byte, and
+the current sources built for v1.10 still give the 0.3.1 image. Otherwise
+this check is skipped. The result lists every check or case that was skipped
+and why.
 Takes a few minutes.
 """
 import json,os,subprocess,sys,time
@@ -54,6 +55,8 @@ def main():
     if not (ROOT/TARGETS['1.10']['source']).exists():earlier=dict(passed=True,groups=0,skipped=f"no {TARGETS['1.10']['source']}")
     elif not tags:earlier=dict(passed=True,groups=0,skipped='no release tags (a ZIP download or shallow clone)')
     else:earlier=last(run(['verify_master_everyday.py'],cwd=ROOT/'tests/emulation',stock='1.10'))
+    skipped={k:v['skipped'] for k,v in [*results.items(),('v110_images',earlier)] if v.get('skipped')}
     print(json.dumps(dict(passed=all(r.get('passed') for r in [*results.values(),earlier]),release=built,
-        groups={k:v.get('groups') for k,v in results.items()},v110_images=earlier,seconds=round(time.time()-start)),indent=1))
+        groups={k:v.get('groups') for k,v in results.items()},v110_images=earlier,skipped=skipped,
+        seconds=round(time.time()-start)),indent=1))
 if __name__=='__main__':main()

@@ -1,7 +1,9 @@
-# Architecture (0.3.1; 0.4.0)
+# Architecture
 
-Addresses on this page are those of Zoom's v1.10, which 0.3.1 was made from.
-0.4.0 is the same code made from v1.20. Each address's v1.20 value is next to
+This page describes 0.3.1 and 0.4.0. Its addresses are those of Zoom's v1.10,
+which 0.3.1 was made from. 0.4.0 is the same design made from v1.20. Its code
+differs in two places: the USB event codes it counts as storage changes, and
+a wait while Zoom's SD card test runs. Each address's v1.20 value is next to
 it in the sources (`AT(v1.10, v1.20)`, `src/capture/master/stock_target.h`),
 and what moved is in the
 [v1.20 findings](research/firmware_v120_findings.txt).

@@ -9,9 +9,11 @@ Behaviour on this build is checked by `verify_master_ref.py everyday` (every
 group on the clean ELF), `verify_stereo_aux_hooks.py everyday` and
 `verify_aux_limiter.py`. No device access.
 
-Under L6_STOCK=1.10 it also rebuilds every earlier installed image, and the
-current sources built for v1.10 must give the 0.3.1 image byte for byte
-(tree_0_3_1), which shows the v1.20 port changed only stock addresses.
+Under L6_STOCK=1.10 it also rebuilds the everyday and release images of
+experiments 26 to 36, 38, 40, 41 and 43 (0.3.1 from its tag), not the
+diagnostic images of 24, 25, 37 and 39. The current sources built for v1.10
+must give the 0.3.1 image byte for byte (tree_0_3_1), which shows that the
+v1.20 port changed nothing in the v1.10 build.
 """
 from stock_target import S,MAIN_END,TARGET,VERSION
 import json,struct
@@ -64,7 +66,7 @@ def main():
     cases=[]
     def passed(case,**details):cases.append(dict(case=case,**details))
 
-    for mode,sha in () if VERSION=='1.20' else (('tree_0_3_1',MODES['release_0_3_1']['sha']),('minimum',EXPERIMENT26),('everyday',EXPERIMENT27),('history',EXPERIMENT28),
+    for mode,sha in () if VERSION=='1.20' else (('tree_0_3_1',MODES['release_0_3_1']['sha']),('release_0_3_1',MODES['release_0_3_1']['sha']),('minimum',EXPERIMENT26),('everyday',EXPERIMENT27),('history',EXPERIMENT28),
                      ('daily',EXPERIMENT29),('stereo',EXPERIMENT30),('daily_stereo',EXPERIMENT31),
                      ('switch',EXPERIMENT32),('daily_switch',EXPERIMENT33),('review',EXPERIMENT34),
                      ('chain_switch',EXPERIMENT35),('tolerant',EXPERIMENT36),('release_0_1_0',EXPERIMENT38),

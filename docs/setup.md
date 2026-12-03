@@ -12,8 +12,9 @@ instead.
   extraction). The compiler comes as a Python package (zig 0.13).
 - A **full clone**: `git clone https://github.com/thade/zoom-l6-firmware.git`,
   then `cd zoom-l6-firmware`. A ZIP download or `--depth 1` clone builds the
-  release but cannot rebuild the earlier experiments, which build from their
-  tags (0.3.1 also builds without one, from the current sources). They also
+  release but cannot rebuild the earlier experiments, which build from the
+  commits or tags they were made from (0.3.1 also builds without its tag,
+  from the current sources). They also
   need Zoom's v1.10 (step 3).
 
 ## 2. Python environment
@@ -51,19 +52,9 @@ Releases up to 0.3.1 were made from v1.10, which Zoom stopped offering in
 late November 2026 (its link now returns 404). If you have its `L6.BIN`
 (SHA256 `64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb`),
 put it at `Reference/L6_v1.10_E/L6.BIN`. In a full clone the release check
-then also rebuilds every earlier image, and you can rebuild them yourself
-(below). The older experiment tools and research suites were written for
+then also rebuilds the earlier everyday and release images, and you can
+rebuild them yourself (below). The older experiment tools and research suites were written for
 v1.10 and need it too.
-
-The tools choose the stock version with the environment variable
-`L6_STOCK`: `1.10` (the default, for the older experiment tools) or `1.20`.
-The release tools set it themselves. To run one release suite by hand, run
-it from `tests/emulation` with the tools on the path and the version set:
-
-```sh
-cd tests/emulation
-L6_STOCK=1.20 PYTHONPATH=../../tools/firmware:../../tools/device python verify_master_everyday.py
-```
 
 ## 4. Build and check the release
 
@@ -73,8 +64,9 @@ python tools/firmware/verify_release.py
 
 This builds the emulator fixtures, builds the release, and runs its offline
 checks against v1.20 (a few minutes). With the v1.10 file present it also
-checks that every earlier image rebuilds and that the current sources built
-for v1.10 still give the 0.3.1 image. It prints the release folder and image
+checks that the earlier everyday and release images rebuild (experiments 26
+to 36, 38, 40, 41 and 43) and that the current sources built for v1.10 still
+give the 0.3.1 image. It prints the release folder and image
 hash. The image alone:
 
 ```sh
@@ -83,11 +75,22 @@ python tools/firmware/build_release.py
 
 Both write `release/0.4.0/`: `L6.BIN`, `SHA256SUMS`, `manifest.json` and
 `recipe.json` (the same release for the browser patcher). The build is
-reproducible: the build stops if the image differs from its published
-hash:
+reproducible. It stops if the image differs from its published hash, which
+is:
 
 ```text
 dc1d9d9fb7d3e01467326e9fe18f70d84fe0f3d03f721dc198159f29d606e763  L6.BIN
+```
+
+The tools choose the stock version with the environment variable
+`L6_STOCK`: `1.10` (the default, for the older experiment tools) or `1.20`.
+The release tools set it themselves. To run one release suite by hand after
+the release check has built the fixtures once, run it from `tests/emulation`
+with the tools on the path and the version set:
+
+```sh
+cd tests/emulation
+L6_STOCK=1.20 PYTHONPATH=../../tools/firmware:../../tools/device python verify_master_everyday.py
 ```
 
 Then [install](../README.md#install).

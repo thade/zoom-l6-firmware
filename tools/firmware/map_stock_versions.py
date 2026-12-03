@@ -93,8 +93,13 @@ def map_data(old,new,refs,v,span=0x2000):
     return v+delta,note+('' if count==total else ', others '+', '.join(f'{d:+#x}' for d,_ in others[:3]))
 
 def release_addresses():
-    files=[*sorted((ROOT/'src/capture/master').glob('*.[chS]')),ROOT/'tests/fixtures/capture_source_reuse.ld']
-    found={int(x,16) for f in files for x in re.findall(r'0x(?:80|20)[0-9a-fA-F]{6}',f.read_text())}
+    # The sources write each address AT(v1.10, v1.20); only the v1.10 value is
+    # mapped. Code for v1.20 alone (#if L6_STOCK==120) has no v1.10 address.
+    files=[*sorted(set((ROOT/'src/capture/master').glob('*.[chS]'))-{ROOT/'src/capture/master/stock_target.h'}),
+           ROOT/'tests/fixtures/capture_source_reuse.ld']
+    text=lambda f:re.sub(r'AT\(\s*(0x[0-9a-fA-F]+u?)\s*,\s*0x[0-9a-fA-F]+u?\s*\)',r'\1',
+                         re.sub(r'#if L6_STOCK==120\n.*?#(else|endif)','',f.read_text(),flags=re.S))
+    found={int(x,16) for f in files for x in re.findall(r'0x(?:80|20)[0-9a-fA-F]{6}',text(f))}
     return sorted(found|set(PLANNER_SITES))
 
 def main():

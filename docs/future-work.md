@@ -1,11 +1,20 @@
 # Future work
 
-Open work after 0.3.1. Items are ideas or agreed requirements, not
+Open work after 0.4.0. Items are ideas or agreed requirements, not
 implemented features; check one off only with a linked implementation or
 hardware result. An emulator result does not complete a hardware item.
 
 ## Release follow-ups
 
+- [ ] Leave the mixer on for 25 days with 0.4.0 to check the hold fix of
+      0.3.1 on a mixer. 0.4.0 was installed just after midnight on
+      3 December 2026, so this is due from 28 December 2026 if the power
+      stays on ([experiment 43](../experiments/43-release/README.md)).
+- [ ] Run Zoom's full SD card test with 0.4.0 installed. The quick test
+      passed on 3 December 2026
+      ([experiment 44](../experiments/44-release/README.md)).
+- [ ] Repeat experiment 41's limiter measurement at the AUX jacks on 0.4.0.
+- [ ] Check Zoom's INPUT 5/6 fix with 0.4.0 installed.
 - [ ] Test on the mixer: scene saves and recalls in stereo, MIDI and Editor
       send changes in stereo, a mono channel's pan in stereo, and the AUX
       switch in the setting and test modes (all covered in emulation only).

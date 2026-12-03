@@ -16,8 +16,10 @@ passed on 16 October. The features have run daily on one mixer since
 with one fix. On 0.3.0 and earlier the two-button holds stop responding
 after 24.9 days of continuous power, until the mixer is restarted. 0.3.1 was
 installed on 15 November 2026, and the holds and a take passed after
-start-up. The fix itself has been checked in emulation only; the check on a
-mixer needs 25 days of power and is due from 10 December 2026.
+start-up. The fix itself has been checked in emulation only. The check on a
+mixer needs 25 days of continuous power. Installing 0.4.0 restarted the
+mixer, so that check is now on 0.4.0
+([future work](future-work.md#release-follow-ups)).
 
 **0.4.0** ([experiment 44](../experiments/44-release/README.md)) is 0.3.1
 made from Zoom's v1.20. Zoom replaced v1.10 with v1.20 in late November 2026
