@@ -90,10 +90,10 @@ All in emulation, against Zoom's v1.20 image:
 - `verify_stereo_aux_hooks.py everyday` (6 groups), `verify_long_uptime.py`
   (7 groups), `verify_aux_limiter.py` (6 groups, v1.20's DSP code) and
   `verify_patcher.py` (4 groups).
-- Against v1.10, with the v1.10 file present, the everyday and release images of experiments 26 to 36, 38, 40, 41 and 43
-  rebuild byte for byte from their commits or tags, and the current sources
-  give 0.3.1. The diagnostic images of experiments 24, 25, 37 and 39 are not
-  rebuilt.
+- Against v1.10, with the v1.10 file present, the images of experiments 26
+  to 36, 38, 40, 41 and 43 rebuild byte for byte from their commits or tags,
+  and the current sources give 0.3.1. Those of experiments 24, 25, 37 and 39
+  are not rebuilt.
 
 ## Results (3 December 2026)
 

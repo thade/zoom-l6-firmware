@@ -52,8 +52,8 @@ Releases up to 0.3.1 were made from v1.10, which Zoom stopped offering in
 late November 2026 (its link now returns 404). If you have its `L6.BIN`
 (SHA256 `64f1f36b8383176b5d841911fbf3c16205139a313ee88be906f313b1a98a33fb`),
 put it at `Reference/L6_v1.10_E/L6.BIN`. In a full clone the release check
-then also rebuilds the earlier everyday and release images, and you can
-rebuild them yourself (below). The older experiment tools and research suites were written for
+then also rebuilds most earlier images, and you can rebuild them yourself
+(below). The older experiment tools and research suites were written for
 v1.10 and need it too.
 
 ## 4. Build and check the release
@@ -64,10 +64,9 @@ python tools/firmware/verify_release.py
 
 This builds the emulator fixtures, builds the release, and runs its offline
 checks against v1.20 (a few minutes). With the v1.10 file present it also
-checks that the earlier everyday and release images rebuild (experiments 26
-to 36, 38, 40, 41 and 43) and that the current sources built for v1.10 still
-give the 0.3.1 image. It prints the release folder and image
-hash. The image alone:
+checks that the images of experiments 26 to 36, 38, 40, 41 and 43 rebuild
+and that the current sources built for v1.10 still give the 0.3.1 image. It
+prints the release folder and image hash. The image alone:
 
 ```sh
 python tools/firmware/build_release.py

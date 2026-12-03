@@ -2,7 +2,8 @@
 
 A static page that makes the release `L6.BIN` from Zoom's own L6 download
 (v1.20, or v1.10 for someone who kept it), in the browser. It needs no
-Python, git or compiler, and it works on Windows. Nothing is uploaded, and the page contains none of Zoom's firmware.
+Python, git or compiler, and it works on Windows. Nothing is uploaded, and
+the page contains none of Zoom's firmware.
 Hosted at https://thade.github.io/zoom-l6-firmware/.
 
 - `index.html` and `page.js`: the page (what the firmware does, get Zoom's file, accept the risks,

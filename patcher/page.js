@@ -244,10 +244,12 @@ $('b2').addEventListener('click', () => step(2, async () => {
   unlock(3);
 }));
 $('b3').addEventListener('click', () => step(3, async () => {
+  const image = made;   // a file dropped during the write replaces it
   const dir = await window.showDirectoryPicker({ id: 'l6-card', mode: 'readwrite' });
   task(3, 'Writing L6.BIN…', 'now');
-  const back = await writeFirmware(dir, made.image, sha256);
-  if (back.hash !== made.hash || back.bytes !== made.image.length) throw new MixerError('verify', 'The copy on the card didn\'t check out. Press Choose and write it again.');
+  const back = await writeFirmware(dir, image.image, sha256);
+  if (made !== image) throw new MixerError('replaced', 'A new file was made while this one was written. Press Choose and write it again.');
+  if (back.hash !== image.hash || back.bytes !== image.image.length) throw new MixerError('verify', 'The copy on the card didn\'t check out. Press Choose and write it again.');
   card = dir;
   task(3, `L6.BIN written to the card${dir.name ? ` “${dir.name}”` : ''} and checked.`, 'ok');
   $('ejected').disabled = false;

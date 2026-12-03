@@ -53,6 +53,11 @@ def main():
     shelf=ROOT/'patcher/recipes';index=json.loads((shelf/'index.json').read_text())
     offered={v:shelf/f'{r}.json' for v,r in index['stock'].items()}
     assert index['current'] in index['stock'].values() and all((shelf/f'{v}.json').exists() for v in index['versions'])
+    # The page's text before the recipes load is the current release's.
+    page=(ROOT/'patcher/index.html').read_text();current=json.loads((shelf/f"{index['current']}.json").read_text())
+    want=current.get('stock_version','1.10');h=current['image_sha256']
+    for text in (f'id="version">{index["current"]}<',f'id="footHash">{h[:8]}…{h[-7:]}<',f'class="want">{want}<',f'class="wantZip">L6_v{want}_E.zip<'):
+        assert text in page,text
     # Each committed current recipe, from its own stock file where present.
     for version,path in offered.items():
         stock=ROOT/stock_target.TARGETS[version]['source'];recipe=json.loads(path.read_text())

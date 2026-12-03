@@ -12,8 +12,8 @@ Zoom's v1.20 (L6_STOCK=1.20):
   verify_aux_limiter           the two AUX limiter blocks of the copied DSP code, stock and patched
   verify_patcher               the browser patcher's JavaScript under Node (skipped without Node)
 With Reference/L6_v1.10_E/L6.BIN present, in a clone with the release tags,
-it also runs verify_master_everyday against v1.10: the everyday and release
-images of experiments 26 to 36, 38, 40, 41 and 43 rebuild byte for byte, and
+it also runs verify_master_everyday against v1.10: the images of experiments
+26 to 36, 38, 40, 41 and 43 rebuild byte for byte, and
 the current sources built for v1.10 still give the 0.3.1 image. Otherwise
 this check is skipped. The result lists every check or case that was skipped
 and why.

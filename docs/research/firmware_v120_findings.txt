@@ -36,8 +36,8 @@ L6.BIN v1.20: 3,756,544 bytes (same as v1.10), SHA-256
 3. The scatter table
 Table at 0x800a7fc0..0x800a8040 (was 0x800a68dc..0x800a695c); the literal
 at 0x80001990 holds the new end 0x800a8040, and the 64 bytes up to the
-first record source (0x800a8080) are zero (36 bytes in v1.10). The decompressor at
-0x80001994 is unchanged. Copy and zero helpers moved by +0x16c0
+first record source (0x800a8080) are zero (36 bytes in v1.10). The
+decompressor at 0x80001994 is unchanged. Copy and zero helpers moved by +0x16c0
 (0x8007ab58, 0x8007ab68).
 
 | Record | v1.10 | v1.20 |
@@ -75,8 +75,8 @@ and 0x20227ef6 (was 0x20227eee).
 
 5. MAIN: the release's stock addresses
 tools/firmware/map_stock_versions.py lists all 101 v1.10 addresses
-(src/capture/master, the link layout and the planners' sites). All code addresses matched
-once. Shifts grow through the image, from 0 (veneers below 0x80002450,
+(src/capture/master, the link layout and the planners' sites). All code
+addresses matched once. Shifts grow through the image, from 0 (veneers below 0x80002450,
 including PLAYING 0x80002441) through +0x90 and +0x340 to +0x16c0 near
 0x80076000.
 

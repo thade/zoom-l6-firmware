@@ -9,9 +9,8 @@ Behaviour on this build is checked by `verify_master_ref.py everyday` (every
 group on the clean ELF), `verify_stereo_aux_hooks.py everyday` and
 `verify_aux_limiter.py`. No device access.
 
-Under L6_STOCK=1.10 it also rebuilds the everyday and release images of
-experiments 26 to 36, 38, 40, 41 and 43 (0.3.1 from its tag), not the
-diagnostic images of 24, 25, 37 and 39. The current sources built for v1.10
+Under L6_STOCK=1.10 it also rebuilds the images of experiments 26 to 36, 38,
+40, 41 and 43 (0.3.1 from its tag), not those of 24, 25, 37 and 39. The current sources built for v1.10
 must give the 0.3.1 image byte for byte (tree_0_3_1), which shows that the
 v1.20 port changed nothing in the v1.10 build.
 """
