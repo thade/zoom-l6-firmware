@@ -16,6 +16,25 @@ from build_deployment_probe import ROOT, SOURCE, digest, validate
 import recipe as recipes
 
 
+def boot(candidate, report, pack):
+    """Run the original reset and scatter loader on an exact candidate image."""
+    uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
+    uc.ctl_set_cpu_model(A.UC_CPU_ARM_CORTEX_M7)
+    for address, size in ((0x80000000, 0x2000000), (0x20000000, 0x40000),
+                          (0x21000000, 0x40000), (0, 0x1000),
+                          (0x20210000, 0x20000), (0xe000e000, 0x1000)):
+        uc.mem_map(address, size)
+    uc.mem_write(0x80001000, candidate[0x200:0xb5ce4])
+    reached = []
+    hook = uc.hook_add(UC_HOOK_CODE, lambda uc, a, n, data: reached.append(a) or uc.emu_stop(),
+                         begin=0x80067a60, end=0x80067a60)
+    uc.emu_start(0x80001401, 0x80067a62, count=100000000)
+    uc.hook_del(hook)
+    assert reached == [0x80067a60]
+    assert bytes(uc.mem_read(0x20220000, len(pack['dsp']))) == pack['dsp']
+    assert bytes(uc.mem_read(report['code_start'], len(pack['code']))) == pack['code']
+
+
 def main():
     baseline, wav, before, original = trial('release')
     candidate, reordered_wav, after, changed = trial('release', usb_inputs_first=True)
@@ -37,21 +56,7 @@ def main():
     assert [q for q in after['DSP_patches'] if q not in patches] == before['DSP_patches']
     validate(candidate)
 
-    uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
-    uc.ctl_set_cpu_model(A.UC_CPU_ARM_CORTEX_M7)
-    for address, size in ((0x80000000, 0x2000000), (0x20000000, 0x40000),
-                          (0x21000000, 0x40000), (0, 0x1000),
-                          (0x20210000, 0x20000), (0xe000e000, 0x1000)):
-        uc.mem_map(address, size)
-    uc.mem_write(0x80001000, candidate[0x200:0xb5ce4])
-    reached = []
-    hook = uc.hook_add(UC_HOOK_CODE, lambda uc, a, n, data: reached.append(a) or uc.emu_stop(),
-                         begin=0x80067a60, end=0x80067a60)
-    uc.emu_start(0x80001401, 0x80067a62, count=100000000)
-    uc.hook_del(hook)
-    assert reached == [0x80067a60]
-    assert bytes(uc.mem_read(0x20220000, len(new_dsp))) == new_dsp
-    assert bytes(uc.mem_read(after['code_start'], len(changed['pack']['code']))) == changed['pack']['code']
+    boot(candidate, after, changed['pack'])
 
     stock, old, _ = marker_pack(baseline)
     reordered, new, _ = marker_pack(candidate)

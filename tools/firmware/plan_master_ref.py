@@ -53,6 +53,10 @@ LINK_SPECS=(
          replay='vldr s0,[r5]; fabsf; vcmp.f32 s0,s16 (in the routine)',purpose='AUX 1 limiter detector: the louder side in stereo'),
     dict(site=S(0x20227eee),original='95ed000a05f0a2fbb4ee480a',adapter='sa_limit_b',resume=S(0x20227efa),
          replay='vldr s0,[r5]; fabsf; vcmp.f32 s0,s16 (in the routine)',purpose='AUX 2 limiter detector: the louder side in stereo'))
+USB_CALLS=(
+    (0x8001079c,'2af070fd',0x8003b280,'usb_capture'),
+    (0x80046b06,'f4f74ffd',0x8003b5a8,'usb_start'),
+    (0x80046ca2,'f4f781fc',0x8003b5a8,'usb_start'))
 
 def mov16(imm16,top=False,rd=0):
     """MOVW (or MOVT) rd,#imm16, encoding T3."""
@@ -78,6 +82,8 @@ def plan(elf_path=None,trial=False,usb_inputs_first=False):
     stock=SOURCE.read_bytes()
     if hashlib.sha256(stock).hexdigest()!=STOCK_SHA:raise ValueError('unsupported stock firmware')
     validate(stock);names=symbols(elf_path)
+    if 'usb_start' in names and not usb_inputs_first:
+        raise ValueError('the USB mode switch requires inputs-first DSP packing')
     if any(n in names for n in ('placement_tap_hook','placement_commit_hook','sc_ring_frames')):
         raise ValueError('master reference builds must not tap the DSP audio or resize the ring')
     # Apply source selections before compression, alongside the linked limiters.
@@ -91,6 +97,9 @@ def plan(elf_path=None,trial=False,usb_inputs_first=False):
     if 'sa_ramp' in names:patches+=[main_patch(stock,s,names[s['adapter']],**at) for s in STEREO_SPECS]
     patches+=[receive_patch(stock,site,old,names['mr_main_receive'],adapter='mr_main_receive',**at)
               for site,old in RECEIVERS]
+    if 'usb_start' in names:
+        patches+=[receive_patch(stock,site,old,names[adapter],original_callee=callee,adapter=adapter,**at)
+                  for site,old,callee,adapter in USB_CALLS]
     ordered=sorted(patches,key=lambda x:x['site'])
     for a,b in zip(ordered,ordered[1:]):
         if a['site']+len(bytes.fromhex(a['patch']))>b['site']:raise ValueError('MAIN patches overlap')

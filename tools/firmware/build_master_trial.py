@@ -160,7 +160,7 @@ def trial_elf(m):
     """The ELF: current sources, or the pinned commit's in a temporary tree.
     A mode with tree_fallback builds the working tree when the pin cannot be
     read (no git history); its hash check then decides."""
-    def current():return build(trial=m.get('trial',True),stereo=m.get('stereo',False),diag=m.get('diag',False),flash=m.get('flash',False),link=m.get('link',False),stack=m.get('stack',False))
+    def current():return build(trial=m.get('trial',True),stereo=m.get('stereo',False),diag=m.get('diag',False),flash=m.get('flash',False),link=m.get('link',False),stack=m.get('stack',False),usb_switch=m.get('usb_switch',False))
     if 'pin' not in m:yield current();return
     try:archive=subprocess.run(['git','archive',m['pin'],*pinned_sources(m)],cwd=ROOT,capture_output=True,check=True).stdout
     except (OSError,subprocess.CalledProcessError):
@@ -179,10 +179,14 @@ def anchor():
     h[36:40]=b'JUNK';struct.pack_into('<I',h,40,460);h[504:508]=b'data';struct.pack_into('<I',h,508,payload)
     return bytes(h)+bytes(payload)
 
-def trial(mode='reference',*,usb_inputs_first=False):
+def trial(mode='reference',*,usb_inputs_first=False,usb_mode_switch=False):
+    if usb_mode_switch:usb_inputs_first=True
     if usb_inputs_first and mode!='release':
         raise ValueError('USB inputs first is supported only for the release build')
     m=MODES[mode];stock_target.require_version(m.get('stock','1.10'))
+    if usb_mode_switch:
+        m={k:v for k,v in m.items() if k not in ('pin','tree_fallback','sha')}
+        m['usb_switch']=True
     stock=SOURCE.read_bytes();require(digest(stock)==STOCK_SHA,'unsupported stock firmware')
     validate(stock)
     diagnostic=m.get('trial',True)
@@ -255,6 +259,11 @@ def trial(mode='reference',*,usb_inputs_first=False):
                       usb_inputs_first=True,status='experimental; combined image not hardware-tested')
         report['unchanged'][0]='Stock DSP except the two AUX limiter sites and twelve USB source selections; ring size, recorder, SD driver and recording files'
         report['limitations'].append('USB inputs first combined with overdub and stereo AUX has not been tested on hardware')
+    if usb_mode_switch:
+        report.update(version=m['version']+'-usb-mode-switch',usb_mode_switch=True,
+                      usb_mode_control='Hold MID + LOW for 1.5 s; restart the mixer to apply; blink stereo-only MASTER, steady automatic stereo/multichannel',
+                      usb_mode_default='native stereo/multichannel profile unless stereo-only was previously saved')
+        report['limitations'].append('USB mode switching, settings persistence, stereo capture and iOS enumeration are not hardware-tested')
     return data,wav,report,t
 
 def main():

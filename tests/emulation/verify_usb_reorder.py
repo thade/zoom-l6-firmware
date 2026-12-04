@@ -102,12 +102,13 @@ def marker_pack(image):
     return m, m.raw(USB, 3072), markers
 
 
-def transmit(m, floating, cursor, active=True):
+def transmit(m, floating, cursor, active=True, *, channels=12, frames=64, entry=0x8003b280):
     # Native ring claim/commit and both sample converters execute. Only kernel
     # critical sections and the already-negotiated USB state are fixtures.
     state, base, capacity = 0x808e2e54, 0x20003820, 128
     m.uc.mem_write(state, bytes(0x5c))
-    for off, value in ((0x10, 48), (0x14, base), (0x18, capacity),
+    stride=channels*4
+    for off, value in ((0x10, stride), (0x14, base), (0x18, capacity),
                        (0x24, cursor), (0x30, capacity)):
         m.put(state + off, value)
     m.uc.mem_write(state + 0x3c, b'\x01')
@@ -120,24 +121,24 @@ def transmit(m, floating, cursor, active=True):
     m.hooks[0x80053b88] = lambda a: 0
     # Execute the real format notification that installs the capture converter.
     m.hooks[0x8000c1b0] = lambda a: 0
-    fmt = (1 if floating else 0) | (12 << 8) | ((32 if floating else 24) << 16) | (4 << 24)
+    fmt = (1 if floating else 0) | (channels << 8) | ((32 if floating else 24) << 16) | (4 << 24)
     m.invoke(0x8003b3c8, [48000, 0x04200401, fmt])
-    m.uc.mem_write(base, b'\xa5' * (capacity * 48))
+    m.uc.mem_write(base, b'\xa5' * (capacity * stride))
     source = m.raw(USB, 3072)
-    m.invoke(0x8003b280, [USB, 64])
+    m.invoke(entry, [USB, frames])
     assert m.raw(USB, 3072) == source
-    ring = m.raw(base, capacity * 48)
+    ring = m.raw(base, capacity * stride)
     if not active:
         assert ring == b'\xa5' * len(ring)
         assert m.raw(state + 0x24, 4) == struct.pack('<I', cursor)
         return None
-    assert m.raw(state + 0x24, 4) == struct.pack('<I', (cursor + 64) % capacity)
+    assert m.raw(state + 0x24, 4) == struct.pack('<I', (cursor + frames) % capacity)
     expected_ring = bytearray(b'\xa5' * len(ring))
-    output = b''.join(ring[((cursor + frame) % capacity) * 48:
-                          ((cursor + frame) % capacity) * 48 + 48] for frame in range(64))
-    for frame in range(64):
-        offset = ((cursor + frame) % capacity) * 48
-        expected_ring[offset:offset + 48] = output[frame * 48:frame * 48 + 48]
+    output = b''.join(ring[((cursor + frame) % capacity) * stride:
+                          ((cursor + frame) % capacity) * stride + stride] for frame in range(frames))
+    for frame in range(frames):
+        offset = ((cursor + frame) % capacity) * stride
+        expected_ring[offset:offset + stride] = output[frame * stride:frame * stride + stride]
     assert ring == bytes(expected_ring)
     return output
 

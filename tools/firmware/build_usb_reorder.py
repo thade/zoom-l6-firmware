@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build an experimental USB-input reorder from stock L6 v1.10, offline only."""
+"""Build a stock-only USB reorder; --auto-stereo also preserves stereo MASTER."""
+import argparse
 import json
 import struct
 import sys
@@ -55,7 +56,36 @@ def dsp_patches(stock):
     return patches
 
 
-def patch(stock):
+def main_patches(stock):
+    """Same-size edits selecting native compatible profiles and stereo MASTER."""
+    if digest(stock) != STOCK_SHA:
+        raise ValueError('USB stereo compatibility requires the exact stock L6 v1.10 image')
+    specs = (
+        (0x800460da, movw(0, 0x88e), movw(0, 0x88f), 'usb_compatible_storage',
+         [('movw', 'r0, #0x88f')]),
+        (0x800469ce, movw(0, 0x89e), movw(0, 0x89f), 'usb_compatible_audio',
+         [('movw', 'r0, #0x89f')]),
+        # MOVS leaves two bytes for the source offset. Stock's next MOVS
+        # overwrites the flags, and its MOVT still sets the scratch-buffer base.
+        (0x8003b29a, movw(7, 0), bytes.fromhex('00272835'), 'usb_stereo_master',
+         [('movs', 'r7, #0'), ('adds', 'r5, #0x28')]),
+    )
+    md = Cs(CS_ARCH_ARM, CS_MODE_THUMB | CS_MODE_MCLASS)
+    patches = []
+    for pc, old, new, adapter, expected in specs:
+        offset = pc - BIAS
+        decoded = list(md.disasm_lite(new, pc))
+        if stock[offset:offset + 4] != old or len(new) != 4:
+            raise ValueError(f'Unexpected USB instruction at {pc:#x}')
+        if sum(size for _, size, _, _ in decoded) != 4 or [
+                (op, operands) for _, _, op, operands in decoded] != expected:
+            raise ValueError(f'USB stereo instruction encoding mismatch at {pc:#x}')
+        patches.append(dict(site=pc, bytes=4, original=old.hex(), patch=new.hex(),
+                            adapter=adapter, source_file_offset=offset))
+    return patches
+
+
+def patch(stock, *, auto_stereo=False):
     if not __debug__:
         raise RuntimeError('Refusing to patch with Python assertions disabled')
     if digest(stock) != STOCK_SHA:
@@ -65,13 +95,17 @@ def patch(stock):
         DSP_SOURCE, DSP_BASE, DSP_LENGTH, 0x80079498)
     candidate = bytearray(stock)
     edits = []
-    for q in dsp_patches(stock):
+    for q in dsp_patches(stock) + (main_patches(stock) if auto_stereo else []):
         file_offset = q['source_file_offset']
         old, new = bytes.fromhex(q['original']), bytes.fromhex(q['patch'])
         candidate[file_offset:file_offset + 4] = new
-        edits.append(dict(runtime_address=hex(q['site']), file_offset=hex(file_offset),
-                          before=old.hex(), after=new.hex(),
-                          stock_slot=q['destination_slot'], new_source_slot=q['source_slot']))
+        edit = dict(runtime_address=hex(q['site']), file_offset=hex(file_offset),
+                    before=old.hex(), after=new.hex())
+        if 'destination_slot' in q:
+            edit.update(stock_slot=q['destination_slot'], new_source_slot=q['source_slot'])
+        else:
+            edit['adapter'] = q['adapter']
+        edits.append(edit)
     struct.pack_into('>I', candidate, CHECKSUM_OFFSET, sum(candidate[0x200:]) & 0xffffffff)
     candidate = bytes(candidate)
     validate(candidate)
@@ -84,10 +118,11 @@ def patch(stock):
     return candidate, edits
 
 
-def build():
+def build(*, auto_stereo=False):
     stock = SOURCE.read_bytes()
-    candidate, edits = patch(stock)
-    output = OUT / 'L6.BIN'
+    candidate, edits = patch(stock, auto_stereo=auto_stereo)
+    out = OUT.parent / 'usb_reorder_auto_stereo' if auto_stereo else OUT
+    output = out / 'L6.BIN'
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists() and output.read_bytes() != candidate:
         raise RuntimeError(f'Refusing to overwrite a different image: {output}')
@@ -105,12 +140,27 @@ def build():
         limitations=['Only the normal DSP USB packing path is changed',
                      'Offline verification is not a hardware timing or updater test',
                      'Applications using the first pair will receive inputs 1/2, not the master'])
-    write_manifest(OUT / 'manifest.json', report)
-    (OUT / 'SHA256SUMS').write_text(f'{digest(candidate)}  L6.BIN\n')
+    if auto_stereo:
+        report.update(purpose='Inputs-first multichannel USB and stereo MASTER; no overdub, history or stereo AUX',
+                      auto_stereo=True, fallback_hold=False)
+        report['unchanged'] = [
+            'USB descriptor tables, playback routing, SD recording and physical outputs',
+            'BOOT, PANEL and AUDIOGUIDE; image size, version and original scatter loader',
+            'All code outside twelve DSP source selections and three MAIN instruction spans']
+        report['limitations'] = [
+            'Automatic format selection was hardware-tested on the combined build, not this standalone image',
+            'macOS may need its format changed from stereo to multichannel in Audio MIDI Setup',
+            'Apps opening twelve channels but recording the first pair still receive inputs 1/2',
+            'Normal DSP packing only; no fallback hold or added tasks']
+    write_manifest(out / 'manifest.json', report)
+    (out / 'SHA256SUMS').write_text(f'{digest(candidate)}  L6.BIN\n')
     print(json.dumps(report, indent=2))
 
 
 if __name__ == '__main__':
     if not __debug__:
         sys.exit('Refusing to build with Python assertions disabled')
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--auto-stereo', action='store_true',
+                        help='offer native stereo/multichannel formats and route stereo capture to MASTER; separate stock-only output')
+    build(auto_stereo=parser.parse_args().auto_stereo)

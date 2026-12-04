@@ -181,8 +181,14 @@ def construct(m, power, serial):
                 lowest_stack_write=min(trace.writes), **trace.finish())
 
 
-def worker_pools(selector):
+WORKER_FIXTURE_CALLS = (0x8003b580, 0x80073ec8, 0x80073f18, 0x80025f78, 0x8001bcd8,
+                        0x8001bc98, 0x800684b8, 0x80026bf0, 0x8001bc20, 0x8003b5d0)
+
+
+def worker_request(selector, prepare=None):
     m = initialized()
+    if prepare is not None:
+        prepare(m)
     # Same scheduling/peripheral fixtures as verify_scheduling_boundaries.py.
     # No actual USB, semaphore or hardware register effects are implemented.
     for address, size in ((0x401b0000, 0x10000), (0x401f8000, 0x1000), (0xe000e000, 0x1000)):
@@ -204,9 +210,7 @@ def worker_pools(selector):
         m.uc.emu_stop()
         return 0
 
-    fixture_calls = (0x8003b580, 0x80073ec8, 0x80073f18, 0x80025f78, 0x8001bcd8,
-                     0x8001bc98, 0x800684b8, 0x80026bf0, 0x8001bc20, 0x8003b5d0)
-    for fn in fixture_calls:
+    for fn in WORKER_FIXTURE_CALLS:
         m.hooks[fn] = lambda args: 0
     m.hooks.update({0x80076950: wait, 0x8003b5a8: start})
 
@@ -217,7 +221,11 @@ def worker_pools(selector):
     m.invoke(0x80045cf0, [])
     m.uc.hook_del(hook)
     assert len(requests) == 1
-    request = requests[0]
+    return m, requests[0]
+
+
+def worker_pools(selector):
+    m, request = worker_request(selector)
     pid = struct.unpack_from('<H', request, 4)[0]
     assert pid == (0x89f, 0x88f, 0x89e, 0x88e, 0x89d, 0x88d)[selector-5]
 
@@ -258,7 +266,7 @@ def worker_pools(selector):
     return dict(selector=selector, pid=pid, pool_base_length_pairs=POOLS,
                 installed_table=installed, audio_state=trace.finish(),
                 stop_before=0x80070298,
-                modeled_worker_calls=[*fixture_calls, 0x80076950, 0x8003b5a8],
+                modeled_worker_calls=[*WORKER_FIXTURE_CALLS, 0x80076950, 0x8003b5a8],
                 limitation='Provider bounds only; downstream length arithmetic, transfers and DMA remain unexecuted')
 
 
