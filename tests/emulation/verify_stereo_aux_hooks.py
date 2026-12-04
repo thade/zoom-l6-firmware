@@ -425,7 +425,8 @@ def switch():
 PANEL=S(0x808c7528)
 KEY_GROUP={k:struct.unpack_from('<II',IMAGE,S(0x800a153c)+8*k-BIAS)[::-1] for k in range(32)}   # key -> (group, bit)
 SOURCE_PAIRS=[tuple(map(int,m)) for m in re.findall(r'\{(\d+),(\d+),[A-Z_]+_MAGIC\}',
-              (ROOT/'src/capture/master/panel.c').read_text())]
+              re.sub(r'#ifdef USB_MODE_SWITCH.*?#endif','',
+                     (ROOT/'src/capture/master/panel.c').read_text(),flags=re.S))]
 
 class Panel:
     def __init__(self,p,lossy=True):

@@ -40,6 +40,8 @@ BRANCH=re.compile(r'^(b|bl|blx|b\.w|bl\.w|cbz|cbnz|b[a-z]{2}(\.w)?)$')
 # Files whose address literals are mapped: the release C sources, and the
 # module closure of the release checks (computed from their imports).
 ROOTS=('tests/emulation/verify_master_ref.py','tests/emulation/verify_stereo_aux_hooks.py','tests/emulation/verify_long_uptime.py',
+       'tests/emulation/verify_usb_reorder.py','tests/emulation/verify_usb_reorder_release.py',
+       'tests/emulation/verify_usb_mode_switch.py','tests/emulation/verify_usb_auto_stereo.py',
        'tests/emulation/verify_master_everyday.py','tests/emulation/verify_patcher.py','tests/emulation/verify_aux_limiter.py',
        'tools/firmware/build_release.py','tools/firmware/verify_release.py','tools/firmware/build_master_trial.py')
 SOURCES=('src/capture/master','src/capture/hook_macros.inc','src/diagnostics/health_hooks.S','tests/fixtures/capture_source_reuse.ld')

@@ -43,7 +43,8 @@ TARGETS={
     ring=0x81429800,            # its fixed base: twelve lanes ending the far zeroed region (stream reader 0x8001903e)
     usb_events=(0xa2,0xa3),     # Main category 2: the delayed USB stop and start (File Transfer Mode)
     midi_clock_events=(0xa0,0xa1),   # Main category 2: MIDI clock detected and lost
-    card_test=None),            # v1.20's SD card test state byte (none in v1.10)
+    card_test=None,            # v1.20's SD card test state byte (none in v1.10)
+    unassigned_spans=((0x80960078,0x80bb9400),(0x81f26000,0x82000000))),
  '1.20':dict(
     source='Reference/L6_v1.20_E/L6.BIN',
     sha='0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60',
@@ -67,7 +68,8 @@ TARGETS={
     # start-up reaches from 0x8001b652) or a test ends (0x800084d8). The
     # UI record request (0x80036488) refuses while it is 0, 1 or 2; the play
     # request and RecPlayCtl's callbacks also read it (through 0x80008508).
-    card_test=0x800e2f0c),
+    card_test=0x800e2f0c,
+    unassigned_spans=((0x8084d4f8,0x809c5400),(0x81f64800,0x82000000))),
 }
 TARGET=TARGETS[VERSION]
 SOURCE=ROOT/TARGET['source']
@@ -106,6 +108,7 @@ MANUAL={
     # Not stock: scratch memory the suites use, unused in both images
     # (DTCM above its data, the gap below the DSP code, the far heap).
     0x2003f000:0x2003f000,0x20020000:0x20020000,0x20021000:0x20021000,0x20022000:0x20022000,
+    0x20023000:0x20023000,0x20023100:0x20023100,
     0x20024000:0x20024000,0x20026000:0x20026000,0x20030000:0x20030000,
     0x20210000:0x20210000,0x2021fff0:0x2021fff0,0x80f00000:0x80f00000,
     # DTCM data: every reference into DTCM data kept its address, and the

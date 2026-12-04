@@ -250,6 +250,12 @@ The test is written up in
 
 - **[Build from source](docs/setup.md).** macOS or Linux, git and Python 3.12
   or newer; the build produces `release/0.4.0/L6.BIN`.
+- **[USB input order](docs/usb-reorder.md).** An optional build flag puts the
+  numbered inputs first and the master on USB 11/12. A separate experimental
+  build also offers stereo MASTER to apps that select two-channel USB, with
+  a MID + LOW hold for a stereo-only fallback. The automatic USB behavior
+  can also be built on its own without these overdub and stereo AUX features.
+  These options are not offered by the browser patcher.
 - **Installer script.** With the mixer's card mounted,
   `python tools/device/install_release.py --eject` copies the built `L6.BIN`
   to it (after backing up the card's existing `L6.BIN` and settings file) and

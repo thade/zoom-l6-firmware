@@ -7,6 +7,9 @@
 #include "master_ref.h"
 #include "stock.h"
 #include "stereo_aux.h"
+#ifdef USB_MODE_SWITCH
+#include "usb_mode.h"
+#endif
 #include "../retention.h"
 
 
@@ -324,6 +327,9 @@ KEEP int32_t mr_main_receive(uint32_t *packet) {
     if(packet[0]==MR_HANDOFF_EVENT && packet[1]==MR_CHAIN_MAGIC)chain_toggle(g);
     if(packet[0]==MR_HANDOFF_EVENT && packet[1]==MR_ANCHOR_MAGIC)list_anchor(g,packet[2],packet[3]);
     if(packet[0]==MR_HANDOFF_EVENT && packet[1]==SA_TOGGLE_MAGIC && sa_toggle)sa_toggle();
+#ifdef USB_MODE_SWITCH
+    if(packet[0]==MR_HANDOFF_EVENT && packet[1]==USB_TOGGLE_MAGIC)usb_toggle();
+#endif
     panel_restore();   /* ends a due switch LED show on any event */
     uint32_t storage=(packet[0]==0 && packet[2]>=0x32 && packet[2]<=0x35) ||
         (packet[0]==1 && packet[1]==0 && packet[2]<=5) ||

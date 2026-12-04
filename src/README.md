@@ -9,6 +9,9 @@
     mono/stereo switch.
   - `panel.c`: the EFX + PAN and AUX 1 + AUX 2 holds and their LED
     confirmation.
+  - `usb_mode.c`, `usb_mode.h`: the optional USB stereo/multichannel
+    profile, stereo MASTER routing and MID + LOW fallback hold, built only
+    with `--usb-mode-switch` (see [USB input order](../docs/usb-reorder.md)).
   - `master_hooks.S`: entry adapters for the patched stock sites.
   - `master_query.c`: the read-only status query, in diagnostic (trial)
     builds only.
