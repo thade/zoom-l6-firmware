@@ -12,6 +12,8 @@
   "src/capture/master/stereo_aux.c",
   "src/capture/master/stereo_aux.h",
   "src/capture/master/stock.h",
+  "src/capture/master/usb_mode.c",
+  "src/capture/master/usb_mode.h",
   "src/diagnostics/health_hooks.S",
   "tests/emulation/verify_admission_gate.py",
   "tests/emulation/verify_audio_invocation.py",
@@ -34,6 +36,7 @@
   "tests/emulation/verify_manager_boot.py",
   "tests/emulation/verify_master_everyday.py",
   "tests/emulation/verify_master_ref.py",
+  "tests/emulation/verify_memory_layout.py",
   "tests/emulation/verify_native_worker.py",
   "tests/emulation/verify_overdub_prototype.py",
   "tests/emulation/verify_pad_protocol.py",
@@ -56,16 +59,25 @@
   "tests/emulation/verify_stock_pad_adapter.py",
   "tests/emulation/verify_transport_shutdown.py",
   "tests/emulation/verify_uncompressed_tap.py",
+  "tests/emulation/verify_usb_auto_stereo.py",
+  "tests/emulation/verify_usb_memory_providers.py",
+  "tests/emulation/verify_usb_mode_switch.py",
+  "tests/emulation/verify_usb_reorder.py",
+  "tests/emulation/verify_usb_reorder_release.py",
+  "tests/emulation/verify_usb_ring_bounds.py",
   "tests/emulation/verify_work_ownership.py",
   "tests/fixtures/capture_source_reuse.ld",
   "tools/firmware/audit_capture_packing.py",
+  "tools/firmware/audit_ram_gap_consumers.py",
   "tools/firmware/build_added_code_probe.py",
   "tools/firmware/build_deployment_probe.py",
+  "tools/firmware/build_health_probe.py",
   "tools/firmware/build_master_ref.py",
   "tools/firmware/build_master_trial.py",
   "tools/firmware/build_release.py",
   "tools/firmware/build_simple_capture.py",
   "tools/firmware/build_simple_trial.py",
+  "tools/firmware/build_usb_reorder.py",
   "tools/firmware/capture_jump_patches.py",
   "tools/firmware/capture_source_reuse_layout.py",
   "tools/firmware/plan_capture_composed.py",
@@ -84,9 +96,33 @@
    "0x20000000",
    "data exact"
   ],
+  "0x20000200": [
+   "0x20000200",
+   "data exact"
+  ],
   "0x20001001": [
    "0x20001001",
    "data between 0x20000200 and 0x20003200"
+  ],
+  "0x20003200": [
+   "0x20003200",
+   "data exact"
+  ],
+  "0x20003800": [
+   "0x20003800",
+   "data exact"
+  ],
+  "0x20003820": [
+   "0x20003820",
+   "data exact"
+  ],
+  "0x2000a420": [
+   "0x2000a420",
+   "data exact"
+  ],
+  "0x2000fa48": [
+   "0x2000fa48",
+   "data exact"
   ],
   "0x20010000": [
    "0x20010000",
@@ -110,6 +146,14 @@
   ],
   "0x20016f68": [
    "0x20016f68",
+   "data exact"
+  ],
+  "0x20017cb4": [
+   "0x20017cb4",
+   "data exact"
+  ],
+  "0x200180b4": [
+   "0x200180b4",
    "data exact"
   ],
   "0x20220000": [
@@ -200,6 +244,10 @@
    "0x20229540",
    "DSP"
   ],
+  "0x20229b74": [
+   "0x20229b7c",
+   "DSP"
+  ],
   "0x20229b82": [
    "0x20229b8a",
    "DSP"
@@ -231,6 +279,18 @@
   "0x2022a791": [
    "0x2022a799",
    "DSP"
+  ],
+  "0x80001754": [
+   "0x80001754",
+   "code exact"
+  ],
+  "0x8000177c": [
+   "0x8000177c",
+   "code exact"
+  ],
+  "0x8000178a": [
+   "0x8000178a",
+   "code exact"
   ],
   "0x8000178e": [
    "0x8000178e",
@@ -422,6 +482,10 @@
   ],
   "0x800060d0": [
    "0x80006160",
+   "code exact"
+  ],
+  "0x80006248": [
+   "0x800062d8",
    "code exact"
   ],
   "0x80006290": [
@@ -780,6 +844,10 @@
    "0x8000c170",
    "code exact"
   ],
+  "0x8000c1b0": [
+   "0x8000c4f0",
+   "code exact"
+  ],
   "0x8000c220": [
    "0x8000c560",
    "code exact"
@@ -920,6 +988,10 @@
    "0x80010b43",
    "code between 0x80010792 and 0x80010796"
   ],
+  "0x8001079c": [
+   "0x80010b4c",
+   "code exact"
+  ],
   "0x800107a0": [
    "0x80010b50",
    "code exact"
@@ -1006,6 +1078,10 @@
   ],
   "0x8001b320": [
    "0x8001b6d0",
+   "code exact"
+  ],
+  "0x8001b51a": [
+   "0x8001b8ca",
    "code exact"
   ],
   "0x8001b650": [
@@ -1608,6 +1684,26 @@
    "0x8003a8f0",
    "code exact"
   ],
+  "0x8003b168": [
+   "0x8003c688",
+   "code exact"
+  ],
+  "0x8003b280": [
+   "0x8003c7a0",
+   "code exact"
+  ],
+  "0x8003b281": [
+   "0x8003c7a1",
+   "code between 0x8003b280 and 0x8003b284"
+  ],
+  "0x8003b29a": [
+   "0x8003c7ba",
+   "code exact"
+  ],
+  "0x8003b3c8": [
+   "0x8003c8e8",
+   "code exact"
+  ],
   "0x8003b580": [
    "0x8003caa0",
    "code exact"
@@ -1615,6 +1711,10 @@
   "0x8003b5a8": [
    "0x8003cac8",
    "code exact"
+  ],
+  "0x8003b5a9": [
+   "0x8003cac9",
+   "code between 0x8003b5a8 and 0x8003b5aa"
   ],
   "0x8003b5d0": [
    "0x8003caf0",
@@ -1644,8 +1744,36 @@
    "0x80041ff0",
    "code exact"
   ],
+  "0x80043510": [
+   "0x80044a18",
+   "code exact"
+  ],
+  "0x80044fb0": [
+   "0x800464b8",
+   "code exact"
+  ],
+  "0x800451d8": [
+   "0x800466e0",
+   "code exact"
+  ],
   "0x80045cf0": [
    "0x800471f8",
+   "code exact"
+  ],
+  "0x800460da": [
+   "0x800475e2",
+   "code exact"
+  ],
+  "0x800469ce": [
+   "0x80047ed6",
+   "code exact"
+  ],
+  "0x80046b06": [
+   "0x8004800e",
+   "code exact"
+  ],
+  "0x80046ca2": [
+   "0x800481aa",
    "code exact"
   ],
   "0x8004712a": [
@@ -1772,6 +1900,22 @@
    "0x8004d10d",
    "code between 0x8004ba4c and 0x8004ba50"
   ],
+  "0x800525d0": [
+   "0x80053c90",
+   "code exact"
+  ],
+  "0x80053178": [
+   "0x80054838",
+   "code exact"
+  ],
+  "0x80053b68": [
+   "0x80055228",
+   "code exact"
+  ],
+  "0x80053b88": [
+   "0x80055248",
+   "code exact"
+  ],
   "0x8005c1f8": [
    "0x8005d8b8",
    "code exact"
@@ -1884,6 +2028,14 @@
    "0x80066b70",
    "code exact"
   ],
+  "0x80066f18": [
+   "0x800685d8",
+   "code exact"
+  ],
+  "0x80067050": [
+   "0x80068710",
+   "code exact"
+  ],
   "0x800670b0": [
    "0x80068770",
    "code exact"
@@ -1894,6 +2046,10 @@
   ],
   "0x800676a0": [
    "0x80068d60",
+   "code exact"
+  ],
+  "0x80067980": [
+   "0x80069040",
    "code exact"
   ],
   "0x80067a60": [
@@ -2020,8 +2176,72 @@
    "0x8006fd18",
    "code exact"
   ],
+  "0x8006ff28": [
+   "0x800715e8",
+   "code exact"
+  ],
+  "0x8006ff29": [
+   "0x800715e9",
+   "code between 0x8006ff28 and 0x8006ff2c"
+  ],
+  "0x8006ffb0": [
+   "0x80071670",
+   "code exact"
+  ],
+  "0x8006ffb1": [
+   "0x80071671",
+   "code between 0x8006ffb0 and 0x8006ffb4"
+  ],
+  "0x80070068": [
+   "0x80071728",
+   "code exact"
+  ],
+  "0x80070190": [
+   "0x80071850",
+   "code exact"
+  ],
+  "0x80070191": [
+   "0x80071851",
+   "code between 0x80070190 and 0x80070192"
+  ],
+  "0x800701f8": [
+   "0x800718b8",
+   "code exact"
+  ],
+  "0x800701f9": [
+   "0x800718b9",
+   "code between 0x800701f8 and 0x800701fc"
+  ],
+  "0x80070298": [
+   "0x80071958",
+   "code exact"
+  ],
+  "0x800704d8": [
+   "0x80071b98",
+   "code exact"
+  ],
+  "0x800707f8": [
+   "0x80071eb8",
+   "code exact"
+  ],
+  "0x80072720": [
+   "0x80073de0",
+   "code exact"
+  ],
+  "0x800727e8": [
+   "0x80073ea8",
+   "code exact"
+  ],
+  "0x80073748": [
+   "0x80074e08",
+   "code exact"
+  ],
   "0x800737f6": [
    "0x80074eb6",
+   "code exact"
+  ],
+  "0x80073934": [
+   "0x80074ff4",
    "code exact"
   ],
   "0x80073ec8": [
@@ -2148,6 +2368,14 @@
    "0x8007ab68",
    "code exact"
   ],
+  "0x80079f68": [
+   "0x8007b628",
+   "code between 0x80079ee0 and 0x80079f78"
+  ],
+  "0x80079f78": [
+   "0x8007b638",
+   "code exact"
+  ],
   "0x8008c664": [
    "0x8008dd24",
    "code exact"
@@ -2228,9 +2456,25 @@
    "0x800b2988",
    "DSP source"
   ],
+  "0x800b6000": [
+   "0x800b7808",
+   "DSP source"
+  ],
+  "0x800b6ae4": [
+   "0x800b82ec",
+   "image end"
+  ],
   "0x800b6b00": [
    "0x800b8308",
    "image end"
+  ],
+  "0x801f54fc": [
+   "0x800e24fc",
+   "data exact"
+  ],
+  "0x801f567e": [
+   "0x800e267e",
+   "data between 0x801f567c and 0x801f5684"
   ],
   "0x801f5f00": [
    "0x800e2f00",
@@ -2238,6 +2482,14 @@
   ],
   "0x801f6090": [
    "0x800e3094",
+   "data exact"
+  ],
+  "0x801f60a8": [
+   "0x800e30ac",
+   "data exact"
+  ],
+  "0x801f8b80": [
+   "0x800e5b80",
    "data exact"
   ],
   "0x801f8c48": [
@@ -2292,6 +2544,10 @@
    "0x800e5f48",
    "data exact"
   ],
+  "0x801f901c": [
+   "0x800e602c",
+   "data exact"
+  ],
   "0x801f9020": [
    "0x800e6030",
    "data between 0x801f901c and 0x801f9038"
@@ -2328,13 +2584,113 @@
    "0x800e6280",
    "data exact"
   ],
+  "0x802123c8": [
+   "0x800ff3c8",
+   "data exact"
+  ],
+  "0x8021299c": [
+   "0x800ff99c",
+   "data exact"
+  ],
+  "0x80212c6a": [
+   "0x800ffc6a",
+   "data between 0x80212c50 and 0x80212c7c"
+  ],
   "0x80212e00": [
    "0x800ffe00",
    "data exact"
   ],
+  "0x80212e0d": [
+   "0x800ffe0d",
+   "data between 0x80212e00 and 0x8021321c"
+  ],
   "0x8021383c": [
    "0x8010083c",
    "data exact"
+  ],
+  "0x80213888": [
+   "0x80100888",
+   "data exact"
+  ],
+  "0x8021388f": [
+   "0x8010088f",
+   "data between 0x80213889 and 0x80213890"
+  ],
+  "0x802138a0": [
+   "0x801008a0",
+   "data exact"
+  ],
+  "0x802138a1": [
+   "0x801008a1",
+   "data between 0x802138a0 and 0x802138a4"
+  ],
+  "0x802138a4": [
+   "0x801008a4",
+   "data exact"
+  ],
+  "0x8021398c": [
+   "0x8010098c",
+   "data exact"
+  ],
+  "0x80213d49": [
+   "0x80100d49",
+   "data exact"
+  ],
+  "0x80213d5a": [
+   "0x80100d5a",
+   "data exact"
+  ],
+  "0x8021427c": [
+   "0x8010127c",
+   "data exact"
+  ],
+  "0x802142a8": [
+   "0x801012a8",
+   "data between 0x802142a4 and 0x802142b4"
+  ],
+  "0x802142b9": [
+   "0x801012b9",
+   "data between 0x802142b8 and 0x80214358"
+  ],
+  "0x802142c0": [
+   "0x801012c0",
+   "data between 0x802142b8 and 0x80214358"
+  ],
+  "0x802142c4": [
+   "0x801012c4",
+   "data between 0x802142b8 and 0x80214358"
+  ],
+  "0x802142d0": [
+   "0x801012d0",
+   "data between 0x802142b8 and 0x80214358"
+  ],
+  "0x80214794": [
+   "0x80101794",
+   "data exact"
+  ],
+  "0x80214798": [
+   "0x80101798",
+   "data exact"
+  ],
+  "0x8021479c": [
+   "0x8010179c",
+   "data exact"
+  ],
+  "0x8021479d": [
+   "0x8010179d",
+   "data between 0x8021479c and 0x802147a0"
+  ],
+  "0x802147a0": [
+   "0x801017a0",
+   "data exact"
+  ],
+  "0x80235054": [
+   "0x80122054",
+   "data exact"
+  ],
+  "0x80235114": [
+   "0x80122114",
+   "data between 0x80235108 and 0x80235120"
   ],
   "0x8023d174": [
    "0x8012a174",
@@ -2492,13 +2848,117 @@
    "0x807b9984",
    "data exact"
   ],
+  "0x808e0d18": [
+   "0x807ce188",
+   "data exact"
+  ],
+  "0x808e0d1c": [
+   "0x807ce18c",
+   "data exact"
+  ],
+  "0x808e0d44": [
+   "0x807ce1b4",
+   "data exact"
+  ],
+  "0x808e0d58": [
+   "0x807ce1c8",
+   "data between 0x808e0d50 and 0x808e0e08"
+  ],
+  "0x808e0e04": [
+   "0x807ce274",
+   "data between 0x808e0d50 and 0x808e0e08"
+  ],
+  "0x808e28ec": [
+   "0x807cfd6c",
+   "data exact"
+  ],
+  "0x808e2900": [
+   "0x807cfd80",
+   "data exact"
+  ],
+  "0x808e2904": [
+   "0x807cfd84",
+   "data exact"
+  ],
   "0x808e291c": [
    "0x807cfd9c",
+   "data exact"
+  ],
+  "0x808e2c94": [
+   "0x807d0114",
+   "data exact"
+  ],
+  "0x808e2d04": [
+   "0x807d0184",
+   "data between 0x808e2ca4 and 0x808e2d7c"
+  ],
+  "0x808e2d7c": [
+   "0x807d01fc",
+   "data exact"
+  ],
+  "0x808e2ddc": [
+   "0x807d025c",
+   "data between 0x808e2d7c and 0x808e2e54"
+  ],
+  "0x808e2e54": [
+   "0x807d02d4",
+   "data exact"
+  ],
+  "0x808e2eb0": [
+   "0x807d0330",
+   "data exact"
+  ],
+  "0x808e2eb1": [
+   "0x807d0331",
+   "data between 0x808e2eb0 and 0x808e2eb4"
+  ],
+  "0x808e2eb8": [
+   "0x807d0338",
+   "data between 0x808e2eb4 and 0x808e2f68"
+  ],
+  "0x808e2f64": [
+   "0x807d03e4",
+   "data between 0x808e2eb4 and 0x808e2f68"
+  ],
+  "0x808e2f80": [
+   "0x807d0400",
+   "data exact"
+  ],
+  "0x808e2fdc": [
+   "0x807d045c",
+   "data exact"
+  ],
+  "0x808e2fdd": [
+   "0x807d045d",
+   "data exact"
+  ],
+  "0x8095ffe0": [
+   "0x8084d460",
    "data exact"
   ],
   "0x80960000": [
    "0x8084d480",
    "data between 0x8095ffe0 and 0x80960028"
+  ],
+  "0x80960018": [
+   "0x8084d498",
+   "data between 0x8095ffe0 and 0x80960028"
+  ],
+  "0x8096001c": [
+   "0x8084d49c",
+   "data between 0x8095ffe0 and 0x80960028"
+  ],
+  "0x80960020": [
+   "0x8084d4a0",
+   "data between 0x8095ffe0 and 0x80960028"
+  ],
+  "0x80960024": [
+   "0x8084d4a4",
+   "data between 0x8095ffe0 and 0x80960028"
+  ],
+  "0x80960028": [
+   "0x8084d4a8",
+   "data exact"
   ],
   "0x80960078": [
    "0x80960078",
@@ -2559,6 +3019,10 @@
   "0x80962720": [
    "0x80962720",
    "free in both images"
+  ],
+  "0x80bb9400": [
+   "0x809c5400",
+   "data exact"
   ]
  },
  "unmapped": [
@@ -2590,14 +3054,16 @@
    "why": "no nearby reference",
    "used_in": [
     "tests/emulation/verify_pad_protocol.py",
-    "tests/emulation/verify_reload_queue_audit.py"
+    "tests/emulation/verify_reload_queue_audit.py",
+    "tests/emulation/verify_usb_memory_providers.py"
    ]
   },
   {
    "address": "0x20021000",
    "why": "no nearby reference",
    "used_in": [
-    "tests/emulation/verify_pad_protocol.py"
+    "tests/emulation/verify_pad_protocol.py",
+    "tests/emulation/verify_usb_memory_providers.py"
    ]
   },
   {
@@ -2605,7 +3071,24 @@
    "why": "no nearby reference",
    "used_in": [
     "tests/emulation/verify_firmware_workflow.py",
-    "tests/emulation/verify_pad_protocol.py"
+    "tests/emulation/verify_pad_protocol.py",
+    "tests/emulation/verify_usb_memory_providers.py",
+    "tests/emulation/verify_usb_mode_switch.py"
+   ]
+  },
+  {
+   "address": "0x20023000",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_usb_mode_switch.py",
+    "tests/emulation/verify_usb_ring_bounds.py"
+   ]
+  },
+  {
+   "address": "0x20023100",
+   "why": "no nearby reference",
+   "used_in": [
+    "tests/emulation/verify_usb_ring_bounds.py"
    ]
   },
   {
@@ -2635,7 +3118,8 @@
    "used_in": [
     "tests/emulation/verify_master_ref.py",
     "tests/emulation/verify_stereo_aux.py",
-    "tests/emulation/verify_uncompressed_tap.py"
+    "tests/emulation/verify_uncompressed_tap.py",
+    "tests/emulation/verify_usb_reorder.py"
    ]
   },
   {
@@ -2644,7 +3128,8 @@
    "used_in": [
     "tests/emulation/verify_capture_packing.py",
     "tests/emulation/verify_capture_startup.py",
-    "tests/emulation/verify_master_everyday.py"
+    "tests/emulation/verify_master_everyday.py",
+    "tests/emulation/verify_usb_reorder_release.py"
    ]
   },
   {
@@ -2675,10 +3160,18 @@
    "used_in": [
     "tests/emulation/verify_capture_packing.py",
     "tests/emulation/verify_master_everyday.py",
+    "tests/emulation/verify_memory_layout.py",
     "tests/emulation/verify_overdub_prototype.py",
     "tests/emulation/verify_pad_protocol.py",
     "tests/emulation/verify_stereo_aux.py",
+    "tests/emulation/verify_usb_auto_stereo.py",
+    "tests/emulation/verify_usb_memory_providers.py",
+    "tests/emulation/verify_usb_mode_switch.py",
+    "tests/emulation/verify_usb_reorder.py",
+    "tests/emulation/verify_usb_reorder_release.py",
+    "tests/emulation/verify_usb_ring_bounds.py",
     "tools/firmware/audit_capture_packing.py",
+    "tools/firmware/audit_ram_gap_consumers.py",
     "tools/firmware/capture_jump_patches.py",
     "tools/firmware/plan_capture_hooks.py",
     "tools/firmware/plan_simple_capture.py"
@@ -2689,7 +3182,8 @@
    "why": "no nearby reference",
    "used_in": [
     "tests/emulation/verify_capture_packing.py",
-    "tests/emulation/verify_master_everyday.py"
+    "tests/emulation/verify_master_everyday.py",
+    "tests/emulation/verify_usb_reorder_release.py"
    ]
   },
   {
@@ -2840,9 +3334,19 @@
    ]
   },
   {
+   "address": "0x800e2f0c",
+   "why": "no nearby reference",
+   "used_in": [
+    "src/capture/master/stock.h"
+   ]
+  },
+  {
    "address": "0x801f5400",
    "why": "no nearby reference",
    "used_in": [
+    "tests/emulation/verify_usb_memory_providers.py",
+    "tests/emulation/verify_usb_reorder.py",
+    "tests/emulation/verify_usb_ring_bounds.py",
     "tools/firmware/capture_jump_patches.py",
     "tools/firmware/plan_capture_hooks.py",
     "tools/firmware/plan_capture_startup.py",

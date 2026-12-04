@@ -8,7 +8,7 @@ sites in builds with AUX_LINK (LINK_SPECS), plus twelve USB source selections
 when usb_inputs_first is requested. The DSP
 record is repacked so the code can reuse its consumed source span.
 """
-from stock_target import S,TARGET
+from stock_target import S,TARGET,VERSION
 import hashlib,json,struct
 from capstone import Cs,CS_ARCH_ARM,CS_MODE_THUMB,CS_MODE_MCLASS
 from build_deployment_probe import SOURCE,STOCK_SHA,validate
@@ -54,9 +54,9 @@ LINK_SPECS=(
     dict(site=S(0x20227eee),original='95ed000a05f0a2fbb4ee480a',adapter='sa_limit_b',resume=S(0x20227efa),
          replay='vldr s0,[r5]; fabsf; vcmp.f32 s0,s16 (in the routine)',purpose='AUX 2 limiter detector: the louder side in stereo'))
 USB_CALLS=(
-    (0x8001079c,'2af070fd',0x8003b280,'usb_capture'),
-    (0x80046b06,'f4f74ffd',0x8003b5a8,'usb_start'),
-    (0x80046ca2,'f4f781fc',0x8003b5a8,'usb_start'))
+    (S(0x8001079c),'2af070fd' if VERSION=='1.10' else '2bf028fe',S(0x8003b280),'usb_capture'),
+    (S(0x80046b06),'f4f74ffd' if VERSION=='1.10' else 'f4f75bfd',S(0x8003b5a8),'usb_start'),
+    (S(0x80046ca2),'f4f781fc' if VERSION=='1.10' else 'f4f78dfc',S(0x8003b5a8),'usb_start'))
 
 def mov16(imm16,top=False,rd=0):
     """MOVW (or MOVT) rd,#imm16, encoding T3."""

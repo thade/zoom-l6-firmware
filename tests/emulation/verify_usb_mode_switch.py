@@ -19,11 +19,12 @@ from verify_usb_reorder import Native, marker_pack, transmit, playback, full_dsp
 from verify_usb_reorder_release import boot
 from verify_stereo_aux_hooks import Panel, KEY_GROUP, LED
 import recipe as recipes
+from stock_target import S, MAIN_END
 
-MODE=0x80440dc8+0x312
+MODE=S(0x80440dc8)+0x312
 STEREO=b'\x96\x69'
 MAGIC=0x4c365553
-PACKET=0x20023000
+PACKET=S(0x20023000)
 STATE=0x21010000
 
 
@@ -48,7 +49,7 @@ def profiles(image, plan):
     standalone,_=standalone_patch(SOURCE.read_bytes(),auto_stereo=True)
 
     def prepare(m):
-        m.uc.mem_write(0x80001000,standalone[0x200:0xb5ce4])
+        m.uc.mem_write(S(0x80001000),standalone[0x200:MAIN_END])
 
     pids=(0x89f,0x88f,0x89e,0x88e,0x89d,0x88d)
     for selector,pid in enumerate(pids,5):
@@ -79,10 +80,10 @@ def profiles(image, plan):
             construct(m,0,False)
     # Startup failures must retain stock's return value.
     m=Mixer(image)
-    request=0x20022000
+    request=S(0x20022000)
     for result in (0,1):
         m.uc.mem_write(request,bytes(0x8c))
-        m.hooks[0x8003b5a8]=lambda args: result
+        m.hooks[S(0x8003b5a8)]=lambda args: result
         assert m.invoke(plan['pack']['names']['usb_start'],[request])==result
 
 
@@ -94,7 +95,7 @@ def audio(image, baseline):
         mixer.reached_return=True
         mixer.uc.emu_stop()
 
-    mixer.hooks[0x800107a0]=resume
+    mixer.hooks[S(0x800107a0)]=resume
     for floating in (False,True):
         for cursor in (0,96,127):
             for frames in (0,1,3,4,63,64):
@@ -102,12 +103,12 @@ def audio(image, baseline):
                 expected=b''.join(old[f*48:f*48+8] for f in range(frames))
                 for setting in (bytes(2),STEREO):
                     mixer.uc.mem_write(MODE,setting)
-                    actual=transmit(mixer,floating,cursor,channels=2,frames=frames,entry=0x8001079c)
+                    actual=transmit(mixer,floating,cursor,channels=2,frames=frames,entry=S(0x8001079c))
                     assert actual==expected
                     # A saved change must not alter an already negotiated stream.
-                    actual=transmit(mixer,floating,cursor,frames=frames,entry=0x8001079c)
+                    actual=transmit(mixer,floating,cursor,frames=frames,entry=S(0x8001079c))
                     assert actual==permute(old+bytes((64-frames)*48))[:frames*48]
-            assert transmit(mixer,floating,cursor,False,channels=2,entry=0x8001079c) is None
+            assert transmit(mixer,floating,cursor,False,channels=2,entry=S(0x8001079c)) is None
         for cursor in (0,96):
             assert playback(image,floating,cursor)==playback(baseline,floating,cursor)
     for old,new in zip(full_dsp(baseline),full_dsp(image)):
@@ -120,22 +121,22 @@ def panel(image, names):
     m.put(names['mr_state'],STATE)
     m.put(names['mr_main_ready'],1001)
     posts,saves=[],[]
-    m.hooks[0x80020ca0]=lambda args: posts.append(args[:5]) if args[0]==3 else None
-    m.hooks[0x8001fb80]=lambda args: 0
-    m.hooks[0x80006ab8]=lambda args: saves.append(m.raw(MODE,2))
-    m.hooks[0x80076950]=lambda args: 0
-    m.hooks[0x800763d8]=lambda args: 0
+    m.hooks[S(0x80020ca0)]=lambda args: posts.append(args[:5]) if args[0]==3 else None
+    m.hooks[S(0x8001fb80)]=lambda args: 0
+    m.hooks[S(0x80006ab8)]=lambda args: saves.append(m.raw(MODE,2))
+    m.hooks[S(0x80076950)]=lambda args: 0
+    m.hooks[S(0x800763d8)]=lambda args: 0
     keys=Panel(m)
 
     def poll(t):
-        m.put(0x801f9050,t)
+        m.put(S(0x801f9050),t)
         m.invoke(names['panel_poll'],[])
 
     def receive(magic):
         def packet(args):
             m.uc.mem_write(args[0],struct.pack('<5I',3,magic,0,0,0))
             return 7
-        m.hooks[0x80020690]=packet
+        m.hooks[S(0x80020690)]=packet
         assert m.invoke(names['mr_main_receive'],[PACKET])==7
 
     # Real panel messages and stock key reads; one event per hold, either order.
@@ -162,32 +163,32 @@ def panel(image, names):
             for t in (start+3500,start+3525,start+3550):poll(t)
             start+=4000
     # Main saves the preference and confirms it without changing negotiated USB.
-    m.uc.mem_write(0x80212e0d,b'\x0c')
+    m.uc.mem_write(S(0x80212e0d),b'\x0c')
     for value in (1,0):
-        m.uc.mem_write(0x80578ebc,bytes([value]))
-        if not value:m.put(0x80578ec0,1)
+        m.uc.mem_write(S(0x80578ebc),bytes([value]))
+        if not value:m.put(S(0x80578ec0),1)
         receive(MAGIC)
         assert not saves and m.raw(MODE,2)==bytes(2)
     assert struct.unpack('<I',m.raw(names['usb_refused'],4))[0]==2
-    m.put(0x80578ec0,0)
+    m.put(S(0x80578ec0),0)
     receive(MAGIC)
-    assert saves==[STEREO] and m.raw(0x80212e0d,1)==b'\x0c'
+    assert saves==[STEREO] and m.raw(S(0x80212e0d),1)==b'\x0c'
     assert m.raw(LED(2),2)==m.raw(LED(3),2)==b'\x10\x01'
     # Execute stock's save preparation, rather than assuming these bytes are
     # inside the persisted global block. Flash programming remains unmodelled.
-    save=m.hooks.pop(0x80006ab8)
-    m.invoke(0x80006ab8,[])
-    assert m.raw(0x804439a0+0xf2a,2)==STEREO
-    m.hooks[0x80006ab8]=save
-    m.uc.mem_write(0x804430d8,b'\x03')
-    m.put(0x801f9050,struct.unpack('<I',m.raw(0x801f9050,4))[0]+2000)
+    save=m.hooks.pop(S(0x80006ab8))
+    m.invoke(S(0x80006ab8),[])
+    assert m.raw(S(0x804439a0)+0xf2a,2)==STEREO
+    m.hooks[S(0x80006ab8)]=save
+    m.uc.mem_write(S(0x804430d8),b'\x03')
+    m.put(S(0x801f9050),struct.unpack('<I',m.raw(S(0x801f9050),4))[0]+2000)
     m.invoke(names['panel_restore'],[])
     assert m.raw(LED(2),2)==bytes(2) and m.raw(LED(3),2)==b'\x10\0'
     receive(MAGIC)
     assert saves==[STEREO,bytes(2)]
     assert m.raw(LED(2),2)==m.raw(LED(3),2)==b'\x10\0'
     # The other persisted mode bytes are not used by the USB setting.
-    assert m.raw(0x80440dc8+0x30d,4)==bytes(4)
+    assert m.raw(S(0x80440dc8)+0x30d,4)==bytes(4)
 
 
 def main():
@@ -197,7 +198,7 @@ def main():
     assert report['version']==before['version']+'-usb-mode-switch'
     assert report['usb_mode_switch'] and report['expected_sha256'] is None
     assert {p['site'] for p in plan['patches'] if p['adapter'].startswith('usb_')}=={
-        0x8001079c,0x80046b06,0x80046ca2}
+        S(0x8001079c),S(0x80046b06),S(0x80046ca2)}
     validate(image)
     boot(image,report,plan['pack'])
     profiles(image,plan)

@@ -1,8 +1,9 @@
 # USB input order
 
 This optional patch for the original LiveTrak L6 moves the stereo master
-behind the ten numbered inputs sent to the computer. It is for stock v1.10,
-not the L6max. It can be built with the overdub and stereo AUX features, or
+behind the ten numbered inputs sent to the computer. It supports Zoom's stock
+v1.10 and v1.20, not the L6max. Current release builds use v1.20.
+It can be built with the overdub and stereo AUX features, or
 on its own. The automatic stereo builds also keep MASTER available to apps
 that select two-channel USB.
 
@@ -62,7 +63,7 @@ Build the combined variant with:
 python tools/firmware/build_release.py --usb-mode-switch
 ```
 
-The output is `release/0.3.1-usb-mode-switch/L6.BIN`, with its own manifest,
+The output is `release/0.4.0-usb-mode-switch/L6.BIN`, with its own manifest,
 checksum and recipe. It includes overdub and stereo AUX. It does not replace
 either existing USB-reorder build or the browser patcher's release. A mixer
 without a saved stereo-only choice starts in automatic mode.
@@ -70,7 +71,7 @@ without a saved stereo-only choice starts in automatic mode.
 Run its offline checks with:
 
 ```sh
-PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_mode_switch
+L6_STOCK=1.20 PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_mode_switch
 ```
 
 On 3 December 2026, the seven offline groups passed. They execute the stock
@@ -80,8 +81,9 @@ settings-save preparation. They also check playback, recorder buffers, boot
 loading and recipe reconstruction. They do not model host enumeration or
 physical flash programming.
 
-On 4 December 2026, a user reported an iOS recording with a mono signal on
-channel 3, a stereo signal on channel 4 (inputs 5/6), and the L6 effects.
+On 4 December 2026, a user running the v1.10 combined build reported an iOS
+recording with a mono signal on channel 3, a stereo signal on channel 4
+(inputs 5/6), and the L6 effects.
 They selected "Other Device" when iOS prompted them, without using the
 stereo-only fallback. The app and iOS version were not recorded.
 
@@ -104,11 +106,19 @@ The fixed-order combined image with overdub and stereo AUX has not been
 tested on hardware. The separate mode-switch build's iOS and Mac results are
 described above. All USB-reorder variants remain experimental.
 
-On the same date, the reorder-only verifier passed nine offline groups.
+On 17 November 2026, the v1.10 reorder-only verifier passed nine offline groups.
 The combined release verifier passed seven groups, including the original
 reset/scatter loader and both USB sample formats. The full release regression
 passed 53 groups with this option's checks included; the default v0.3.1 image
 kept its published hash.
+
+On 4 December 2026, the USB checks passed against v1.20, including native
+profile requests, stereo MASTER, multichannel capture, panel controls and
+the original reset and scatter loader. The full release regression also
+reproduced the pinned 0.4.0 image and the earlier v1.10 images.
+The v1.20 USB builds have not been
+tested on hardware. The v1.10 standalone automatic build still reproduces
+its earlier image.
 
 This is unofficial firmware. Zoom's firmware licence restricts modification
 and reverse engineering. The upstream project reports recovery tests with its
@@ -123,7 +133,7 @@ environment, then run:
 python tools/firmware/build_release.py --usb-inputs-first
 ```
 
-The result is `release/0.3.1-usb-inputs-first/L6.BIN`, with its own manifest,
+The result is `release/0.4.0-usb-inputs-first/L6.BIN`, with its own manifest,
 checksum file and recipe. The flag is off by default. It does not replace
 the pinned release, change the browser patcher's recipes or add a runtime
 switch on the mixer. The firmware version displayed by the L6 is unchanged.
@@ -136,7 +146,7 @@ reorder-only image below.
 Verify the combined build with:
 
 ```sh
-PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_reorder_release
+L6_STOCK=1.20 PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_reorder_release
 ```
 
 The check compares it with the pinned default release, executes the original
@@ -150,17 +160,17 @@ and the hosted patcher files stay unchanged. These are offline checks.
 This build changes only USB capture order, the selected USB profile and the
 stereo capture source. It has no overdub, take history, stereo AUX, fallback
 hold, added task or added allocation. It uses the same automatic format
-choices as the combined build tested on iOS and Mac.
+choices as the v1.10 combined build tested on iOS and Mac.
 
 Follow [setup](setup.md) to obtain the stock firmware and prepare the Python
 environment. These commands do not need a compiler:
 
 ```sh
-PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_auto_stereo
+L6_STOCK=1.20 PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_auto_stereo
 PYTHONPATH=tools/firmware .venv/bin/python -m build_usb_reorder --auto-stereo
 ```
 
-The builder writes `deployment/usb_reorder_auto_stereo/L6.BIN`, its manifest
+The builder writes `deployment/usb_reorder_auto_stereo_v120/L6.BIN`, its manifest
 and `SHA256SUMS`. The original reorder-only output is left alone. Nothing
 opens a device or copies the result to a card.
 
@@ -171,7 +181,15 @@ buffers, image isolation and separate build outputs. The combined verifier
 also compares its automatic-mode requests and audio with this image.
 This standalone image has not yet been tested on hardware.
 
-Standalone automatic USB SHA256:
+Standalone automatic USB v1.20 SHA256:
+
+```text
+28f8dd3238f17e1eaf80b43220b20cef39d7f2bd3829c0f90eef2ead7816907b
+```
+
+To build the earlier v1.10 standalone image, set `L6_STOCK=1.10` on the
+builder command. It writes `deployment/usb_reorder_auto_stereo/L6.BIN`.
+Its SHA256 remains:
 
 ```text
 2c5623a354e4ce90e62a82c7b680ef4f268b099152e95f5fc2a41a85b79c0330
@@ -186,22 +204,23 @@ there is no compiler or Ghidra requirement.
 From the repository root, run:
 
 ```sh
-PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_reorder
+L6_STOCK=1.20 PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_reorder
 PYTHONPATH=tools/firmware .venv/bin/python -m build_usb_reorder
 ```
 
 The verifier writes `analysis/usb_reorder_verification.json`. The builder
-refuses any input other than the exact stock v1.10 image, including an
-already-patched image. It writes:
+refuses any input other than the exact stock image for the selected version,
+including an already-patched image. It writes:
 
-- `deployment/usb_reorder/L6.BIN`
-- `deployment/usb_reorder/manifest.json`
-- `deployment/usb_reorder/SHA256SUMS`
+- `deployment/usb_reorder_v120/L6.BIN`
+- `deployment/usb_reorder_v120/manifest.json`
+- `deployment/usb_reorder_v120/SHA256SUMS`
 
 Nothing in either command opens USB or MIDI devices or writes to a card.
 This command does not add overdub, take history or stereo AUX.
 
-Reorder-only SHA256:
+Set `L6_STOCK=1.10` on the builder command to reproduce
+`deployment/usb_reorder/L6.BIN`. Its SHA256 remains:
 
 ```text
 06d188db803e738dece04b0bf73f0e921c9fab95c9f460971d4f62f14bdfef9b
@@ -211,6 +230,9 @@ Reorder-only SHA256:
 
 This section describes the fixed reorder-only build. The automatic
 standalone build adds the three MAIN edits described at the end.
+Addresses in this section are for v1.10. The version map in
+`tools/firmware/stock_v120_map.json` translates them for v1.20, and each
+builder checks the original instruction bytes before patching.
 
 The normal DSP callback at `0x2022a790` eventually runs the USB interleaver
 at `0x20229538` through `0x20229b74`. That interleaver copies twelve planar
@@ -258,6 +280,9 @@ cases and 616 wrap/inactive cases. It can be rerun with:
 ```sh
 PYTHONPATH=tests/emulation:tools/firmware .venv/bin/python -m verify_usb_ring_bounds
 ```
+
+That research suite is for v1.10. The focused USB suites above also execute
+the v1.20 capture and playback paths.
 
 The tests use synthetic audio inputs, negotiated USB state and kernel
 critical-section effects. Effects processing is idle. ARM MAX supplies the

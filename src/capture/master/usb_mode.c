@@ -8,9 +8,9 @@
 
 #define USB_MODE (*(volatile uint16_t *)(CONFIG+0x312u))
 #define USB_STEREO 0x6996u
-#define START ((uint32_t (*)(uint16_t *))0x8003b5a9u)
-#define CAPTURE ((void (*)(const uint32_t *,uint32_t))0x8003b281u)
-#define CAPTURE_CHANNELS B8(0x80212e0du)
+#define START ((uint32_t (*)(uint16_t *))AT(0x8003b5a9u,0x8003cac9u))
+#define CAPTURE ((void (*)(const uint32_t *,uint32_t))AT(0x8003b281u,0x8003c7a1u))
+#define CAPTURE_CHANNELS B8(AT(0x80212e0du,0x800ffe0du))
 
 KEEP uint32_t usb_toggles,usb_refused;
 

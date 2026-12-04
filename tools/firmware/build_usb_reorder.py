@@ -5,19 +5,22 @@ import json
 import struct
 import sys
 
+if __name__ == '__main__':
+    import os
+    os.environ.setdefault('L6_STOCK', '1.20')
+
+from stock_target import S, TARGET, VERSION
 from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB, CS_MODE_MCLASS
 from build_deployment_probe import (
     ROOT, SOURCE, STOCK_SHA, CHECKSUM_OFFSET, digest, validate, write_manifest,
 )
 
 BIAS = 0x80000e00
-DSP_SOURCE = 0x800a9408
-DSP_BASE = 0x20220000
-DSP_LENGTH = 0xd6dc
-PACK_START = 0x20229538
-PACK_END = 0x20229b74
+DSP_SOURCE, DSP_BASE, DSP_LENGTH, _ = TARGET['scatter']
+PACK_START = S(0x20229538)
+PACK_END = S(0x20229b74)
 ORDER = (*range(2, 12), 0, 1)
-OUT = ROOT / 'deployment/usb_reorder'
+OUT = ROOT / ('deployment/usb_reorder_v120' if VERSION == '1.20' else 'deployment/usb_reorder')
 
 
 def movw(register, immediate):
@@ -29,7 +32,7 @@ def movw(register, immediate):
 def dsp_patches(stock):
     """Byte-checked source selections, applied before DSP compression."""
     if digest(stock) != STOCK_SHA:
-        raise ValueError('USB reorder requires the exact stock L6 v1.10 image')
+        raise ValueError(f'USB reorder requires the exact stock L6 v{VERSION} image')
     offset = DSP_SOURCE - BIAS + PACK_START - DSP_BASE
     md = Cs(CS_ARCH_ARM, CS_MODE_THUMB | CS_MODE_MCLASS)
     instructions = list(md.disasm_lite(stock[offset:offset + PACK_END - PACK_START], PACK_START))
@@ -59,15 +62,15 @@ def dsp_patches(stock):
 def main_patches(stock):
     """Same-size edits selecting native compatible profiles and stereo MASTER."""
     if digest(stock) != STOCK_SHA:
-        raise ValueError('USB stereo compatibility requires the exact stock L6 v1.10 image')
+        raise ValueError(f'USB stereo compatibility requires the exact stock L6 v{VERSION} image')
     specs = (
-        (0x800460da, movw(0, 0x88e), movw(0, 0x88f), 'usb_compatible_storage',
+        (S(0x800460da), movw(0, 0x88e), movw(0, 0x88f), 'usb_compatible_storage',
          [('movw', 'r0, #0x88f')]),
-        (0x800469ce, movw(0, 0x89e), movw(0, 0x89f), 'usb_compatible_audio',
+        (S(0x800469ce), movw(0, 0x89e), movw(0, 0x89f), 'usb_compatible_audio',
          [('movw', 'r0, #0x89f')]),
         # MOVS leaves two bytes for the source offset. Stock's next MOVS
         # overwrites the flags, and its MOVT still sets the scratch-buffer base.
-        (0x8003b29a, movw(7, 0), bytes.fromhex('00272835'), 'usb_stereo_master',
+        (S(0x8003b29a), movw(7, 0), bytes.fromhex('00272835'), 'usb_stereo_master',
          [('movs', 'r7, #0'), ('adds', 'r5, #0x28')]),
     )
     md = Cs(CS_ARCH_ARM, CS_MODE_THUMB | CS_MODE_MCLASS)
@@ -89,10 +92,9 @@ def patch(stock, *, auto_stereo=False):
     if not __debug__:
         raise RuntimeError('Refusing to patch with Python assertions disabled')
     if digest(stock) != STOCK_SHA:
-        raise ValueError('USB reorder requires the exact stock L6 v1.10 image')
+        raise ValueError(f'USB reorder requires the exact stock L6 v{VERSION} image')
     validate(stock)
-    assert struct.unpack_from('<4I', stock, 0x800a691c - BIAS) == (
-        DSP_SOURCE, DSP_BASE, DSP_LENGTH, 0x80079498)
+    assert struct.unpack_from('<4I', stock, TARGET['table_tail'] - BIAS) == TARGET['scatter']
     candidate = bytearray(stock)
     edits = []
     for q in dsp_patches(stock) + (main_patches(stock) if auto_stereo else []):
@@ -121,7 +123,7 @@ def patch(stock, *, auto_stereo=False):
 def build(*, auto_stereo=False):
     stock = SOURCE.read_bytes()
     candidate, edits = patch(stock, auto_stereo=auto_stereo)
-    out = OUT.parent / 'usb_reorder_auto_stereo' if auto_stereo else OUT
+    out = OUT.with_name(OUT.name.replace('usb_reorder', 'usb_reorder_auto_stereo', 1)) if auto_stereo else OUT
     output = out / 'L6.BIN'
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists() and output.read_bytes() != candidate:
@@ -130,7 +132,7 @@ def build(*, auto_stereo=False):
     assert output.read_bytes() == candidate
     report = dict(
         purpose='USB capture inputs 1-10 first, master L/R last; no other features',
-        source_sha256=STOCK_SHA, sha256=digest(candidate), bytes=len(candidate),
+        stock_version=VERSION, source_sha256=STOCK_SHA, sha256=digest(candidate), bytes=len(candidate),
         image=str(output.relative_to(ROOT)), edits=edits,
         changed_bytes=sum(a != b for a, b in zip(stock, candidate)),
         deployment_status='Experimental; see docs/usb-reorder.md for dated testing limits',
@@ -148,7 +150,7 @@ def build(*, auto_stereo=False):
             'BOOT, PANEL and AUDIOGUIDE; image size, version and original scatter loader',
             'All code outside twelve DSP source selections and three MAIN instruction spans']
         report['limitations'] = [
-            'Automatic format selection was hardware-tested on the combined build, not this standalone image',
+            'Only the v1.10 combined automatic build was hardware-tested; this standalone image was not',
             'macOS may need its format changed from stereo to multichannel in Audio MIDI Setup',
             'Apps opening twelve channels but recording the first pair still receive inputs 1/2',
             'Normal DSP packing only; no fallback hold or added tasks']

@@ -16,12 +16,14 @@ from verify_usb_memory_providers import (
 )
 from verify_usb_ring_bounds import metadata_cases
 from verify_usb_reorder import marker_pack, transmit, playback, full_dsp, permute
+from stock_target import S, MAIN_END, VERSION
 
 
 def main():
     image,edits=builder.patch(IMAGE,auto_stereo=True)
     original,_=builder.patch(IMAGE)
-    assert builder.digest(original)=='06d188db803e738dece04b0bf73f0e921c9fab95c9f460971d4f62f14bdfef9b'
+    if VERSION=='1.10':
+        assert builder.digest(original)=='06d188db803e738dece04b0bf73f0e921c9fab95c9f460971d4f62f14bdfef9b'
     assert image!=original and len(image)==len(IMAGE)
     allowed=set(range(builder.CHECKSUM_OFFSET,builder.CHECKSUM_OFFSET+4))
     for edit in edits:
@@ -32,7 +34,7 @@ def main():
     rows=['original reorder preserved; only twelve DSP and three MAIN spans plus checksum may change']
 
     def prepare(m):
-        m.uc.mem_write(0x80001000,image[0x200:0xb5ce4])
+        m.uc.mem_write(S(0x80001000),image[0x200:MAIN_END])
 
     for selector,expected in enumerate((0x89f,0x88f,0x89f,0x88f,0x89d,0x88d),5):
         _,before=worker_request(selector)
@@ -82,7 +84,7 @@ def main():
         with replace.object(builder,'OUT',out),redirect_stdout(io.StringIO()):
             builder.build()
             builder.build(auto_stereo=True)
-        auto=out.parent/'usb_reorder_auto_stereo'
+        auto=out.with_name(out.name.replace('usb_reorder','usb_reorder_auto_stereo',1))
         assert (out/'L6.BIN').read_bytes()==original
         assert (auto/'L6.BIN').read_bytes()==image
         assert (auto/'SHA256SUMS').read_text()==f'{builder.digest(image)}  L6.BIN\n'
@@ -90,9 +92,9 @@ def main():
         assert report['auto_stereo'] and not report['fallback_hold']
         assert report['edits']==edits and report['sha256']==builder.digest(image)
     rows.append('separate persisted builds, manifest, checksum and already-patched rejection')
-    report=dict(passed=True,groups=len(rows),checks=rows,sha256=builder.digest(image),device_access=False,
+    report=dict(passed=True,groups=len(rows),checks=rows,stock_version=VERSION,sha256=builder.digest(image),device_access=False,
                 limitations=['Host enumeration, flash update and hardware timing are not emulated',
-                             'Standalone image not hardware-tested; combined automatic mode tested separately'])
+                             'Only the v1.10 combined automatic build was hardware-tested'])
     (ROOT/'analysis/usb_auto_stereo_verification.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report))
 

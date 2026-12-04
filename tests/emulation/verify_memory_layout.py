@@ -7,6 +7,7 @@ are fixtures. This is not a full boot, a physical RAM test or a free-space proof
 import hashlib
 import json
 import struct
+from stock_target import S
 
 from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
 from verify_pad_protocol import BIAS, IMAGE, Machine, ROOT, STACK
@@ -138,8 +139,8 @@ def mpu(initial_ccr):
     def stop(uc, address, size, data):
         m.reached_return = True
         uc.emu_stop()
-    m.uc.hook_add(UC_HOOK_CODE, stop, begin=0x8001b51a, end=0x8001b51a)
-    m.invoke(0x8001b320, [])
+    m.uc.hook_add(UC_HOOK_CODE, stop, begin=S(0x8001b51a), end=S(0x8001b51a))
+    m.invoke(S(0x8001b320), [])
     assert word(m, 0xe000ed94) == 5
     assert len(pairs) == 13
     assert [base & 15 for base, attr in pairs] == list(range(13))

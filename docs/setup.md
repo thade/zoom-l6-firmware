@@ -103,7 +103,7 @@ USB 11/12, use the experimental build flag:
 python tools/firmware/build_release.py --usb-inputs-first
 ```
 
-This writes `release/0.3.1-usb-inputs-first/`, not the default release folder.
+This writes `release/0.4.0-usb-inputs-first/`, not the default release folder.
 Copy that folder's `L6.BIN` to the card yourself and follow the
 [update procedure](../README.md#install). The installer script still selects
 the default release. This variant is not added to the hosted browser patcher.
